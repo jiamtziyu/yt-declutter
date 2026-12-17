@@ -1,0 +1,29 @@
+# YT Declutter
+
+Chrome extension (Manifest V3). Hides YouTube noise. Asks nothing.
+
+## Load it
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick this folder.
+4. Open youtube.com. Click the extension icon to flip switches.
+
+## Files
+
+| File | Job |
+| --- | --- |
+| `options.js` | The list of switches. Add a row here to add a switch. |
+| `declutter.css` | Every YouTube selector. Fix breakage here. |
+| `content.js` | Adds classes to `<html>`, turns autoplay off, re-applies on page change. |
+| `popup/` | The toggle list. |
+
+## Add a switch
+
+1. Add a row to `options.js` with a new `cls`.
+2. Add a CSS block in `declutter.css` behind `html.<cls>`.
+
+## Known gaps
+
+- Selectors are unverified against the live site. Check each in DevTools.
+- No icons yet.

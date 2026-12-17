@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "YT Declutter",
+  "version": "0.1.0",
+  "description": "Hide YouTube noise: Home feed, Shorts, sidebar picks, end cards, comments, autoplay and the bell badge.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "YT Declutter"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "css": ["declutter.css"],
+      "js": ["options.js", "content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+/*
+ * All YouTube selectors live in this file. When YouTube renames something,
+ * fix it here and nowhere else. Each block sits behind one class on <html>.
+ * Hide with display:none only. Never remove nodes.
+ * Selectors are best guesses: check each in DevTools on the live site.
+ */
+
+/* Home feed */
+html.ytd-no-home ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  display: none !important;
+}
+
+/* Shorts: shelves, guide entries, and Shorts mixed into lists */
+html.ytd-no-shorts ytd-rich-shelf-renderer[is-shorts],
+html.ytd-no-shorts ytd-reel-shelf-renderer,
+html.ytd-no-shorts ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html.ytd-no-shorts ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html.ytd-no-shorts ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html.ytd-no-shorts ytd-video-renderer:has(a[href^="/shorts/"]),
+html.ytd-no-shorts ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+html.ytd-no-shorts ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+html.ytd-no-shorts yt-lockup-view-model:has(a[href^="/shorts/"]),
+html.ytd-no-shorts grid-shelf-view-model:has(a[href^="/shorts/"]) {
+  display: none !important;
+}
+
+/* Sidebar recommendations on the watch page */
+html.ytd-no-sidebar ytd-watch-flexy #secondary {
+  display: none !important;
+}
+
+/* End-of-video cards and end screen */
+html.ytd-no-endcards .ytp-ce-element,
+html.ytd-no-endcards .ytp-ce-covering-overlay,
+html.ytd-no-endcards .ytp-endscreen-content,
+html.ytd-no-endcards .videowall-endscreen {
+  display: none !important;
+}
+
+/* Comments */
+html.ytd-no-comments ytd-comments#comments {
+  display: none !important;
+}
+
+/* Bell badge */
+html.ytd-no-badge ytd-notification-topbar-button-renderer .yt-spec-icon-badge-shape__badge,
+html.ytd-no-badge ytd-notification-topbar-button-renderer .notification-count {
+  display: none !important;
+}
+
+/* Mixes / radio playlists */
+html.ytd-no-mixes ytd-radio-renderer,
+html.ytd-no-mixes ytd-compact-radio-renderer {
+  display: none !important;
+}
