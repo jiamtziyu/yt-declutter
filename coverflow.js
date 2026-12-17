@@ -12,9 +12,16 @@ const CF_HOVER_MS = 600; // hover this long on the center video to start the pre
 const CF_OPEN_MS = 480; // length of the "zoom into the video" animation
 const CF_PREVIEW_WAIT_MS = 6000; // give up on a preview that never starts playing
 
-const CF_ANGLE = 55; // degrees the side cards turn
-const CF_FIRST_GAP = 0.70; // first side card, in card widths from center
-const CF_STEP = 0.19; // each further card, in card widths
+// 3D layout, in card widths (w). Side cards turn to face the center: the edge
+// near the center goes back, the outer edge comes forward. All side cards on
+// one side are parallel, so each card further out sits behind the one before
+// it in real depth. The browser sorts by that depth (preserve-3d), so the
+// overlap on screen matches the overlap in space.
+const CF_ANGLE = 65; // degrees the side cards turn
+const CF_DEPTH = 0.6; // how far back the side cards sit
+const CF_FIRST_GAP = 0.86; // center of the first side card, from the middle
+const CF_STEP = 0.12; // gap between side cards
+const CF_PERSPECTIVE = 2.2; // camera distance
 
 let cf = null; // state while mounted, otherwise null
 
@@ -172,14 +179,15 @@ function cfMakeEl(entry, i) {
     el.append(badge);
   }
   el.addEventListener("click", () => (i === cf.index ? cfOpen() : cfGo(i)));
-  cf.stage.append(el);
+  cf.track.append(el);
   return el;
 }
 
 // Fit the layer to YouTube's middle section, so the left menu stays clear.
 function cfLayout() {
   const pm = document.querySelector("ytd-page-manager");
-  const bar = document.querySelector("#masthead-container, ytd-masthead");
+  // The top bar itself, not its container: the container also spans the chips row.
+  const bar = document.querySelector("ytd-masthead");
   const left = pm ? Math.max(0, Math.round(pm.getBoundingClientRect().left)) : 0;
   const top = bar ? Math.round(bar.getBoundingClientRect().bottom) : 56;
   cf.root.style.left = `${left}px`;
@@ -191,6 +199,7 @@ function cfLayout() {
   if (cw !== cf.cw) {
     cf.cw = cw;
     cf.stage.style.setProperty("--cw", `${cw}px`);
+    cf.stage.style.perspective = `${Math.round(cw * CF_PERSPECTIVE)}px`;
     cf.sig = ""; // force a redraw
   }
 }
@@ -249,10 +258,11 @@ function cfRender() {
       if (far) return;
       const s = Math.sign(d);
       const x = d === 0 ? 0 : s * w * (CF_FIRST_GAP + (abs - 1) * CF_STEP);
-      const z = d === 0 ? 0 : -130;
-      const r = d === 0 ? 0 : s * CF_ANGLE; // outer edge turns away, like Cover Flow
+      const z = d === 0 ? 0 : -w * CF_DEPTH;
+      // rotateY(+a) sends a card's right edge back. Right-side cards get -a, so
+      // their inner (left) edge goes back and they face the center. Left mirrors.
+      const r = d === 0 ? 0 : -s * CF_ANGLE;
       el.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${r}deg)`;
-      el.style.zIndex = String(100 - abs);
       el.classList.toggle("ytd-cf-reflect", abs <= 3);
       el.classList.toggle("ytd-cf-center", d === 0);
     });
@@ -396,7 +406,7 @@ function cfTick() {
 }
 
 function cfKey(e) {
-  if (!cf || cf.opening || document.documentElement.classList.contains("ytd-cf-grid")) return;
+  if (!cf || cf.opening) return;
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -420,6 +430,9 @@ function cfMount() {
 
   const stage = document.createElement("div");
   stage.className = "ytd-cf-stage";
+  const track = document.createElement("div");
+  track.className = "ytd-cf-track"; // holds the cards in one shared 3D space
+  stage.append(track);
 
   const info = document.createElement("div");
   info.className = "ytd-cf-info";
@@ -434,14 +447,6 @@ function cfMount() {
   const countEl = mk("ytd-cf-count");
   info.append(titleEl, chanEl, statsEl, countEl);
 
-  const toggle = document.createElement("button");
-  toggle.className = "ytd-cf-toggle";
-  toggle.textContent = "Show grid";
-  toggle.addEventListener("click", () => {
-    const on = document.documentElement.classList.toggle("ytd-cf-grid");
-    toggle.textContent = on ? "Cover Flow" : "Show grid";
-  });
-
   stage.addEventListener("mousemove", (e) => {
     if (cf.opening) return;
     const card = e.target.closest?.(".ytd-cf-card");
@@ -455,7 +460,7 @@ function cfMount() {
   });
   stage.addEventListener("mouseleave", () => cf && cfStopPreview());
 
-  root.append(stage, info, toggle);
+  root.append(stage, info);
   root.addEventListener(
     "wheel",
     (e) => {
@@ -474,10 +479,10 @@ function cfMount() {
     { passive: false }
   );
   document.body.append(root);
-  document.documentElement.classList.add("ytd-cf-active"); // dark page
+  document.documentElement.classList.add("ytd-cf-active"); // hides the grid and the glass bar
 
   cf = {
-    root, stage, titleEl, chanEl, statsEl, countEl, toggle,
+    root, stage, track, titleEl, chanEl, statsEl, countEl,
     cards: [], byId: new Map(), els: [],
     index: 0, done: false, stall: 0, cw: 0, sig: "",
     detailFor: -1, detailTimer: 0,
@@ -508,7 +513,7 @@ function cfUnmount() {
 
   const finish = () => {
     root.remove();
-    document.documentElement.classList.remove("ytd-cf-active", "ytd-cf-grid");
+    document.documentElement.classList.remove("ytd-cf-active");
   };
   if (fade) {
     root.style.pointerEvents = "none";
