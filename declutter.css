@@ -113,43 +113,6 @@ html.ytd-calm-thumbs ytd-browse[page-subtype="home"] ytd-rich-item-renderer:hove
   filter: none;
 }
 
-/* ---- Copy transcript button and toast ---- */
-#ytd-copy-transcript {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 2147483000;
-  padding: 8px 14px;
-  border: 1px solid rgba(128, 128, 128, 0.5);
-  border-radius: 18px;
-  background: #fff;
-  color: #111;
-  font: 500 13px/1 system-ui, sans-serif;
-  cursor: pointer;
-  opacity: 0.85;
-}
-#ytd-copy-transcript:hover { opacity: 1; }
-#ytd-copy-transcript[disabled] { cursor: wait; opacity: 0.6; }
-
-#ytd-toast {
-  position: fixed;
-  right: 16px;
-  bottom: 60px;
-  z-index: 2147483000;
-  max-width: 260px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #222;
-  color: #fff;
-  font: 13px/1.3 system-ui, sans-serif;
-}
-
-/* While we read the transcript, keep its panel from flashing on screen */
-html.ytd-scraping ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"] {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
 /* ---- Cover Flow Home feed ---- */
 
 /* Hide YouTube's grid but keep its height, so it still loads more videos */
@@ -200,18 +163,35 @@ html.ytd-cf-active #frosted-glass {
   aspect-ratio: 16 / 9;
   margin-left: calc(var(--cw) / -2);
   margin-top: calc(var(--cw) * 9 / 16 / -2);
-  border-radius: 2px;
-  overflow: hidden;
-  background: #222;
   cursor: pointer;
   will-change: transform;
   transition: opacity 0.25s; /* coverflow.js moves the cards every frame */
 }
-/* Reflection costs a lot to draw, so only the three middle cards get one */
-#ytd-cf .ytd-cf-card.ytd-cf-reflect {
-  -webkit-box-reflect: below 2px linear-gradient(transparent 50%, rgba(255, 255, 255, 0.34));
+#ytd-cf .ytd-cf-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #222;
 }
-#ytd-cf .ytd-cf-card img {
+/* Reflection: a flipped copy under the card, faded out downwards */
+#ytd-cf .ytd-cf-mirror {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  transform: scaleY(-1);
+  opacity: 0.34;
+  -webkit-mask-image: linear-gradient(transparent 50%, #000);
+  mask-image: linear-gradient(transparent 50%, #000);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#ytd-cf .ytd-cf-face img,
+#ytd-cf .ytd-cf-mirror img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -268,8 +248,11 @@ html.ytd-cf-active #frosted-glass {
 }
 
 
-/* Zoom into the video: side cards and text fade out */
-#ytd-cf.ytd-cf-opening .ytd-cf-card:not(.ytd-cf-center) { opacity: 0; }
+/* Zoom into the video: side cards, reflection and text fade out. The layer
+   stops clipping, so the card can grow past the left menu to the player. */
+#ytd-cf.ytd-cf-opening { overflow: visible; }
+#ytd-cf.ytd-cf-opening .ytd-cf-card:not(.ytd-cf-center) { opacity: 0; transition-duration: 0.12s; }
+#ytd-cf.ytd-cf-opening .ytd-cf-mirror { opacity: 0; }
 #ytd-cf.ytd-cf-opening .ytd-cf-info {
   opacity: 0;
   transition: opacity 0.2s;
@@ -292,6 +275,20 @@ html.ytd-cf-previewing ytd-video-preview {
   border-radius: 2px;
   overflow: hidden;
   pointer-events: none !important; /* clicks still reach our card */
+}
+
+/* Storyboard slideshow, the fallback hover preview */
+#ytd-cf .ytd-cf-sb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #000;
+  pointer-events: none;
+}
+#ytd-cf .ytd-cf-sb > div {
+  transform-origin: 0 0;
+  background-repeat: no-repeat;
 }
 
 /* Length and age pill, top right of the center card */
@@ -348,9 +345,14 @@ html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
 
 #ytd-wp-chapters {
   margin: 16px 0 24px;
-  color: var(--yt-spec-text-primary, #0f0f0f);
+  color: #0f0f0f;
   font-family: "Roboto", "Arial", sans-serif;
 }
+/* YouTube's dark theme. Its color variables are empty here, so set colors directly. */
+html[dark] #ytd-wp-chapters { color: #f1f1f1; }
+html[dark] #ytd-wp-chapters .ytd-wp-time { color: #3ea6ff; }
+html[dark] #ytd-wp-chapters button:hover,
+html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 255, 0.1); }
 #ytd-wp-chapters .ytd-wp-head {
   margin-bottom: 8px;
   font-size: 16px;
@@ -373,17 +375,19 @@ html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
   border-radius: 8px;
   background: transparent;
   color: inherit;
-  font: 14px/1.3 inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
 #ytd-wp-chapters button:hover {
-  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+  background: rgba(0, 0, 0, 0.06);
 }
 #ytd-wp-chapters .ytd-wp-time {
   flex: none;
   min-width: 44px;
-  color: var(--yt-spec-call-to-action, #065fd4);
+  color: #065fd4;
   font-variant-numeric: tabular-nums;
 }
 #ytd-wp-chapters .ytd-wp-title {
@@ -392,11 +396,11 @@ html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
   white-space: nowrap;
 }
 #ytd-wp-chapters li.ytd-wp-now button {
-  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+  background: rgba(0, 0, 0, 0.06);
   font-weight: 600;
 }
 
-/* ---- Ambient glow behind the video (ambient.js draws the canvas) ---- */
+/* ---- Ambient glow behind the video (ambient.js sets the corner colors) ---- */
 /* The player box becomes its own layer, so the glow sits behind the video
    but in front of the page. */
 .ytd-amb-host {
@@ -404,18 +408,44 @@ html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
   isolation: isolate;
   overflow: visible !important;
 }
+/* Four corner lights. Each fades out on an eased curve (many stops, not one
+   straight ramp), so the edge of the glow has no visible bands. The --amb-*
+   colors are "R G B" values that ambient.js updates. */
 #ytd-ambient {
+  --amb-pad: 110px; /* how far the glow reaches past the player */
   position: absolute;
-  left: -60px;
-  top: -60px;
-  width: calc(100% + 120px);
-  height: calc(100% + 120px);
+  inset: calc(var(--amb-pad) * -1);
   z-index: -1;
-  filter: blur(40px) saturate(1.8);
-  opacity: 1;
   pointer-events: none;
+  opacity: 0.9;
+  filter: blur(18px); /* smooths the last 8-bit steps */
   transition: opacity 0.4s;
+  background:
+    radial-gradient(55% 60% at var(--amb-pad) var(--amb-pad), var(--amb-stops-tl)),
+    radial-gradient(55% 60% at calc(100% - var(--amb-pad)) var(--amb-pad), var(--amb-stops-tr)),
+    radial-gradient(55% 60% at var(--amb-pad) calc(100% - var(--amb-pad)), var(--amb-stops-bl)),
+    radial-gradient(55% 60% at calc(100% - var(--amb-pad)) calc(100% - var(--amb-pad)), var(--amb-stops-br));
+  --amb-stops-tl: rgb(var(--amb-tl, 0 0 0) / 0.85) 0%, rgb(var(--amb-tl, 0 0 0) / 0.72) 12%, rgb(var(--amb-tl, 0 0 0) / 0.55) 25%, rgb(var(--amb-tl, 0 0 0) / 0.38) 38%, rgb(var(--amb-tl, 0 0 0) / 0.23) 52%, rgb(var(--amb-tl, 0 0 0) / 0.12) 66%, rgb(var(--amb-tl, 0 0 0) / 0.05) 80%, rgb(var(--amb-tl, 0 0 0) / 0) 100%;
+  --amb-stops-tr: rgb(var(--amb-tr, 0 0 0) / 0.85) 0%, rgb(var(--amb-tr, 0 0 0) / 0.72) 12%, rgb(var(--amb-tr, 0 0 0) / 0.55) 25%, rgb(var(--amb-tr, 0 0 0) / 0.38) 38%, rgb(var(--amb-tr, 0 0 0) / 0.23) 52%, rgb(var(--amb-tr, 0 0 0) / 0.12) 66%, rgb(var(--amb-tr, 0 0 0) / 0.05) 80%, rgb(var(--amb-tr, 0 0 0) / 0) 100%;
+  --amb-stops-bl: rgb(var(--amb-bl, 0 0 0) / 0.85) 0%, rgb(var(--amb-bl, 0 0 0) / 0.72) 12%, rgb(var(--amb-bl, 0 0 0) / 0.55) 25%, rgb(var(--amb-bl, 0 0 0) / 0.38) 38%, rgb(var(--amb-bl, 0 0 0) / 0.23) 52%, rgb(var(--amb-bl, 0 0 0) / 0.12) 66%, rgb(var(--amb-bl, 0 0 0) / 0.05) 80%, rgb(var(--amb-bl, 0 0 0) / 0) 100%;
+  --amb-stops-br: rgb(var(--amb-br, 0 0 0) / 0.85) 0%, rgb(var(--amb-br, 0 0 0) / 0.72) 12%, rgb(var(--amb-br, 0 0 0) / 0.55) 25%, rgb(var(--amb-br, 0 0 0) / 0.38) 38%, rgb(var(--amb-br, 0 0 0) / 0.23) 52%, rgb(var(--amb-br, 0 0 0) / 0.12) 66%, rgb(var(--amb-br, 0 0 0) / 0.05) 80%, rgb(var(--amb-br, 0 0 0) / 0) 100%;
+}
+/* YouTube's own Ambient mode (dark theme) blurs the whole frame. Ours replaces it. */
+html.ytd-ambient-on ytd-watch-flexy #cinematics,
+html.ytd-ambient-on ytd-watch-flexy #cinematics-container,
+html.ytd-ambient-on ytd-watch-flexy #cinematics-full-bleed-container {
+  display: none !important;
 }
 #ytd-ambient.ytd-amb-off {
   opacity: 0;
+}
+
+/* Dark theme watch page: the top bar is see-through, and so is the search
+   button, but the text field is solid. Make the field see-through too, like
+   frosted glass, so the glow passes evenly behind the whole search bar. */
+html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead .ytSearchboxComponentInputBox,
+html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead ytd-searchbox #container {
+  background: rgba(15, 15, 15, 0.35) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }

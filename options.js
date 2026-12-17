@@ -24,15 +24,12 @@ const OPTIONS = [
   { key: "calmThumbs", cls: "ytd-calm-thumbs", label: "Home: gray thumbnails until hover", on: false },
   // Needs "Hide Home feed" off. Shows 30 videos, one at a time, then stops.
   { key: "coverflow", cls: "ytd-coverflow", label: "Home: Cover Flow, one video at a time", on: false },
+  { key: "cfDebug", cls: null, label: "Home: Cover Flow debug log (in the browser console)", on: false },
 
   // Watch page, under the video
   { key: "watchAvatar", cls: "ytd-watch-no-avatar", label: "Watch: hide creator picture", on: true },
   { key: "watchLikes", cls: "ytd-watch-no-likecount", label: "Watch: hide like count", on: true },
   { key: "watchActions", cls: "ytd-watch-no-actions", label: "Watch: hide Share, Ask, Save, More", on: true },
   { key: "watchBelow", cls: "ytd-watch-only-chapters", label: "Watch: below the video, show only chapters", on: true },
-  { key: "ambient", cls: null, label: "Watch: ambient glow around the video", on: true },
-
-  // Transcript
-  { key: "copyTranscript", cls: null, label: 'Show "Copy transcript" button', on: true },
-  { key: "transcriptTime", cls: null, label: "Include timestamps when copying", on: false },
+  { key: "ambient", cls: "ytd-ambient-on", label: "Watch: ambient glow around the video", on: true },
 ];
