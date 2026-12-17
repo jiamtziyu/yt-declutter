@@ -8,12 +8,6 @@ const CF_LOAD_MS = 900; // minimum gap between "load more" scrolls
 const CF_STALL_TICKS = 10; // ticks with no new tiles before we call it the end
 const CF_VISIBLE = 6; // cards drawn each side of the center
 const CF_DWELL_MS = 350; // wait this long on a video before fetching its likes
-const CF_HOVER_MS = 600; // hover this long on the center video to start the preview
-const CF_OPEN_MS = 480; // length of the "zoom into the video" animation
-const CF_PREVIEW_CHECK_MS = 2500; // YouTube's preview must be playing by then, or we use the storyboard
-const CF_SB_FRAMES = 24; // storyboard frames shown in the fallback slideshow
-const CF_SB_STEP_MS = 320; // time on each storyboard frame
-const CF_PLAYER_KEY = "ytdCfPlayer"; // where the last watch-page player position is kept
 
 // 3D layout, in card widths (w). Side cards turn to face the center: the edge
 // near the center goes back, the outer edge comes forward. All side cards on
@@ -38,11 +32,6 @@ const CF_SNAP_MS = 140; // after the wheel stops, settle on the nearest video
 let cf = null; // state while mounted, otherwise null
 
 const cfCompact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-
-// Turn on "Home: Cover Flow debug log" to see each preview step in the console.
-function cfLog(...args) {
-  if (settings.cfDebug) console.log("[Cover Flow]", ...args);
-}
 
 function cfShouldRun() {
   // "Hide Home feed" blocks the grid from loading, so it wins.
@@ -149,25 +138,6 @@ function cfClock(total) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
-// Storyboard: the preview stills YouTube shows when you drag the progress bar.
-// The spec lists sizes; the last one is the sharpest. Each sheet is a grid of frames.
-function cfParseStoryboard(spec) {
-  const parts = spec.split("|");
-  const base = parts.shift();
-  const levels = parts
-    .map((p, L) => {
-      const [w, h, count, cols, rows, , name, sigh] = p.split("#");
-      return { L, w: +w, h: +h, count: +count, cols: +cols, rows: +rows, name, sigh };
-    })
-    .filter((l) => l.count > 0 && l.cols > 0 && l.rows > 0 && l.name);
-  const lv = levels[levels.length - 1];
-  if (!base || !lv) return null;
-  const sheet = (n) =>
-    base.replace("$L", lv.L).replace("$N", lv.name.replace("$M", n)) +
-    (lv.sigh ? `${base.includes("?") ? "&" : "?"}sigh=${encodeURIComponent(lv.sigh)}` : "");
-  return { ...lv, sheet };
-}
-
 function cfFetchDetails(card) {
   if (!card || card.end) return Promise.resolve();
   if (!card.detailP) card.detailP = cfLoadDetails(card);
@@ -184,8 +154,6 @@ async function cfLoadDetails(card) {
     const author = html.match(/"author":"((?:[^"\\]|\\.)*)"/)?.[1];
     const title = html.match(/"videoDetails":\{[^}]*?"title":"((?:[^"\\]|\\.)*)"/)?.[1];
     const secs = Number(html.match(/"lengthSeconds":"(\d+)"/)?.[1]);
-    const sb = html.match(/"playerStoryboardSpecRenderer":\{"spec":"((?:[^"\\]|\\.)*)"/)?.[1];
-    if (sb) card.storyboard = cfParseStoryboard(cfUnescape(sb));
     if (!card.duration && secs) card.duration = cfClock(secs);
     if (like) card.likes = cfCompact.format(Number(like));
     if (views) card.views = `${cfCompact.format(Number(views))} views`;
@@ -292,7 +260,7 @@ function cfRenderInfo() {
 // Place every card from the current (fractional) position. Only transforms
 // change here, so the browser can animate on the GPU without new layout.
 function cfDraw() {
-  if (!cf || cf.opening || !cf.cw) return;
+  if (!cf || !cf.cw) return;
   const w = cf.cw;
   const pos = cf.pos;
   for (let i = 0; i < cf.els.length; i++) {
@@ -331,7 +299,6 @@ function cfSlide(t) {
 
 // Make sure every entry has a card, then refresh the text.
 function cfRender() {
-  if (cf.opening) return;
   const entries = cfEntries();
   let added = false;
   while (cf.els.length < entries.length) {
@@ -360,7 +327,6 @@ function cfFrame(now) {
     cf.raf = 0;
     cf.lastFrame = 0;
     cfDraw();
-    cfArmPreview(); // the mouse may be resting on the new center video
     return;
   }
   cfDraw();
@@ -371,10 +337,9 @@ function cfAnimate() {
   if (!cf.raf) cf.raf = requestAnimationFrame(cfFrame);
 }
 
-// The video in the middle changed: update text, likes, preview and loading.
+// The video in the middle changed: update text, likes and loading.
 function cfSetIndex(i) {
   if (i === cf.index) return;
-  cfStopPreview();
   cf.els[cf.index]?.classList.remove("ytd-cf-center");
   cf.index = i;
   cf.els[i]?.classList.add("ytd-cf-center");
@@ -393,237 +358,17 @@ function cfSetTarget(t) {
 }
 
 function cfGo(i) {
-  if (!cf || cf.opening) return;
+  if (!cf) return;
   clearTimeout(cf.snapTimer);
   cfSetTarget(i);
 }
 
 function cfOpen() {
   const cur = cfEntries()[cf.index];
-  if (!cur || cur.end || cf.opening) return;
-  cfStopPreview();
-  // Settle on the video first, so we zoom from a still card.
-  cancelAnimationFrame(cf.raf);
-  cf.raf = 0;
-  cf.pos = cf.aim = cf.target = cf.index;
-  cf.vel = 0;
-  cfDraw();
-  cf.opening = true;
-
-  // Zoom the center card onto where the video will play, while the others fade.
-  const el = cf.els[cf.index];
-  const r = el.getBoundingClientRect();
-  const to = cfPlayerRect();
-  const sx = to.w / r.width;
-  const sy = to.h / r.height;
-  const dx = to.x + to.w / 2 - (r.left + r.width / 2);
-  const dy = to.y + to.h / 2 - (r.top + r.height / 2);
-  cfLog("zoom to", to.source, Math.round(to.x), Math.round(to.y), Math.round(to.w), Math.round(to.h));
-  cf.root.classList.add("ytd-cf-opening");
-  el.style.transition = `transform ${CF_OPEN_MS}ms cubic-bezier(0.45, 0, 0.2, 1)`;
-  el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-
-  // Then click YouTube's own link, so the page changes without a reload.
-  setTimeout(() => {
-    if (!cf) return;
-    if (cur.anchor?.isConnected) cur.anchor.click();
-    else location.assign(`/watch?v=${cur.id}`);
-  }, CF_OPEN_MS - 60);
-
-  // If the page never changes, put the carousel back.
-  setTimeout(() => {
-    if (!cf || !cf.opening) return;
-    cf.opening = false;
-    cf.root.classList.remove("ytd-cf-opening");
-    el.style.transition = "";
-    cfDraw();
-  }, 4000);
-}
-
-/* ---------- Where the video will play ---------- */
-// On each watch page we note where the player sits. The zoom aims there.
-// Before the first video, or after a window resize, we estimate it instead.
-
-function cfRememberPlayer() {
-  if (location.pathname !== "/watch" || window.scrollY > 0 || document.fullscreenElement) return;
-  const p = document.querySelector("ytd-watch-flexy #movie_player");
-  const r = p?.getBoundingClientRect();
-  if (!r || r.width < 200) return;
-  try {
-    localStorage.setItem(
-      CF_PLAYER_KEY,
-      JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight })
-    );
-  } catch {}
-}
-
-function cfPlayerRect() {
-  let box = null;
-  let source = "estimate";
-  try {
-    const saved = JSON.parse(localStorage.getItem(CF_PLAYER_KEY) || "null");
-    if (saved && Math.abs(saved.vw - innerWidth) <= 40 && Math.abs(saved.vh - innerHeight) <= 40) {
-      box = saved;
-      source = "last video";
-    }
-  } catch {}
-  if (!box) {
-    // Watch page without the sidebar: player under the top bar, 24 px margins.
-    const top = 56 + 24;
-    const w = Math.min(innerWidth - 48, ((innerHeight - top - 140) * 16) / 9);
-    box = { x: (innerWidth - w) / 2, y: top, w, h: (w * 9) / 16 };
-  }
-  // The picture is 16:9, centred in the player box.
-  const w = Math.min(box.w, (box.h * 16) / 9);
-  const h = (w * 9) / 16;
-  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h, source };
-}
-
-/* ---------- Hover preview ---------- */
-// First choice: YouTube's own muted preview. We hover the hidden tile for the
-// center video by script, then move YouTube's preview box onto our card with
-// CSS (see .ytd-cf-previewing in declutter.css). If it is not playing within
-// CF_PREVIEW_CHECK_MS, we show the video's storyboard as a slideshow instead.
-
-const CF_ENTER = ["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"];
-const CF_LEAVE = ["pointerout", "pointerleave", "mouseout", "mouseleave"];
-
-function cfFire(el, types) {
-  const r = el.getBoundingClientRect();
-  const opts = { bubbles: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-  for (const t of types) el.dispatchEvent(new (t.startsWith("pointer") ? PointerEvent : MouseEvent)(t, opts));
-}
-
-function cfThumbFor(card) {
-  const tile = card?.anchor?.closest("ytd-rich-item-renderer");
-  return tile?.querySelector("ytd-thumbnail, yt-thumbnail-view-model, a[href^='/watch']") || null;
-}
-
-function cfStopPreview() {
-  if (!cf) return;
-  clearTimeout(cf.hoverTimer);
-  cf.hoverTimer = 0;
-  clearInterval(cf.checkTimer);
-  clearInterval(cf.sbTimer);
-  cf.previewing = null;
-  if (cf.previewThumb) {
-    cfFire(cf.previewThumb, CF_LEAVE);
-    cf.previewThumb = null;
-  }
-  document.documentElement.classList.remove("ytd-cf-previewing");
-  cf.track.querySelectorAll(".ytd-cf-sb").forEach((n) => n.remove());
-}
-
-// Start the hover timer if the mouse rests on a still center card.
-function cfArmPreview() {
-  if (!cf || !cf.hovering || cf.opening || cf.raf || cf.previewing || cf.hoverTimer) return;
-  cf.hoverTimer = setTimeout(() => {
-    cf.hoverTimer = 0;
-    cfStartPreview();
-  }, CF_HOVER_MS);
-}
-
-function cfStartPreview() {
-  const cur = cfEntries()[cf.index];
-  const el = cf.els[cf.index];
-  if (!cur || cur.end || !el || cf.opening) return;
-  if (cf.raf) return cfLog("preview waits: cards still moving"); // cfFrame re-arms on settle
-  const under = document.elementFromPoint(cf.mouseX, cf.mouseY)?.closest?.(".ytd-cf-card");
-  if (under !== el) return cfLog("preview skipped: mouse is not on the center card");
-  cfStopPreview();
-  cf.previewing = cur.id;
-
-  const thumb = cf.noNative ? null : cfThumbFor(cur);
-  if (!thumb) {
-    cfLog(cf.noNative ? "YouTube preview failed before; using storyboard" : "no YouTube tile found; using storyboard");
-    cfStartStoryboard(cur, el);
-    return;
-  }
-
-  const r = el.querySelector(".ytd-cf-face").getBoundingClientRect();
-  const root = document.documentElement;
-  root.style.setProperty("--cf-pv-x", `${r.left}px`);
-  root.style.setProperty("--cf-pv-y", `${r.top}px`);
-  root.style.setProperty("--cf-pv-w", `${r.width}px`);
-  root.style.setProperty("--cf-pv-h", `${r.height}px`);
-  root.classList.add("ytd-cf-previewing");
-  cf.previewThumb = thumb;
-  cfFire(thumb, CF_ENTER);
-  cfLog("hover sent to YouTube tile", thumb.tagName.toLowerCase());
-
-  const t0 = Date.now();
-  cf.checkTimer = setInterval(() => {
-    if (!cf || cf.previewing !== cur.id) return;
-    const pv = document.querySelector("ytd-video-preview");
-    const v = pv?.querySelector("video");
-    const pr = pv?.getBoundingClientRect();
-    const playing = v && !v.paused && v.currentTime > 0 && pr && pr.width > 50;
-    if (playing) {
-      clearInterval(cf.checkTimer);
-      cfLog("YouTube preview playing");
-      return;
-    }
-    if (Date.now() - t0 < CF_PREVIEW_CHECK_MS) return;
-    clearInterval(cf.checkTimer);
-    cfLog("YouTube preview did not play", {
-      previewBox: !!pv, video: !!v, paused: v?.paused, time: v?.currentTime, width: pr?.width,
-    });
-    cf.noNative = true; // skip straight to the storyboard from now on
-    cfFire(thumb, CF_LEAVE);
-    cf.previewThumb = null;
-    root.classList.remove("ytd-cf-previewing");
-    cfStartStoryboard(cur, el);
-  }, 200);
-}
-
-async function cfStartStoryboard(cur, el) {
-  await cfFetchDetails(cur);
-  if (!cf || cf.previewing !== cur.id) return;
-  const sb = cur.storyboard;
-  if (!sb) return cfLog("no storyboard for this video");
-  const face = el.querySelector(".ytd-cf-face");
-  const per = sb.cols * sb.rows;
-  const frames = Array.from({ length: Math.min(CF_SB_FRAMES, sb.count) }, (_, i) =>
-    Math.floor(((i + 0.5) * sb.count) / Math.min(CF_SB_FRAMES, sb.count))
-  );
-  // Preload the sheets so frames do not flash.
-  const sheets = [...new Set(frames.map((f) => Math.floor(f / per)))];
-  await Promise.all(
-    sheets.map(
-      (n) =>
-        new Promise((res) => {
-          const img = new Image();
-          img.onload = img.onerror = res;
-          img.src = sb.sheet(n);
-        })
-    )
-  );
-  if (!cf || cf.previewing !== cur.id) return;
-
-  const box = document.createElement("div");
-  box.className = "ytd-cf-sb";
-  const cell = document.createElement("div");
-  cell.style.width = `${sb.w}px`;
-  cell.style.height = `${sb.h}px`;
-  // Fill the card and crop the overflow, like object-fit: cover.
-  const fw = face.clientWidth;
-  const fh = face.clientHeight;
-  const sc = Math.max(fw / sb.w, fh / sb.h);
-  cell.style.transform = `translate(${(fw - sb.w * sc) / 2}px, ${(fh - sb.h * sc) / 2}px) scale(${sc})`;
-  box.append(cell);
-  face.append(box);
-  cfLog("storyboard playing", frames.length, "frames");
-
-  let k = 0;
-  const show = () => {
-    const f = frames[k++ % frames.length];
-    const n = Math.floor(f / per);
-    const c = f % per;
-    cell.style.backgroundImage = `url("${sb.sheet(n)}")`;
-    cell.style.backgroundPosition = `${-(c % sb.cols) * sb.w}px ${-Math.floor(c / sb.cols) * sb.h}px`;
-  };
-  show();
-  cf.sbTimer = setInterval(show, CF_SB_STEP_MS);
+  if (!cur || cur.end) return;
+  // Click YouTube's own link, so the page changes without a reload.
+  if (cur.anchor?.isConnected) cur.anchor.click();
+  else location.assign(`/watch?v=${cur.id}`);
 }
 
 /* ---------- Loading and input ---------- */
@@ -640,7 +385,7 @@ function cfMaybeLoad() {
 }
 
 function cfTick() {
-  if (!cf || cf.opening) return;
+  if (!cf) return;
   cfLayout();
   const before = cf.cards.length;
   cfCollect();
@@ -658,7 +403,7 @@ function cfTick() {
 }
 
 function cfKey(e) {
-  if (!cf || cf.opening) return;
+  if (!cf) return;
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -673,7 +418,7 @@ document.addEventListener("keydown", cfKey);
 
 function cfWheel(e) {
   e.preventDefault();
-  if (!cf || cf.opening) return;
+  if (!cf) return;
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   const px = e.deltaMode === 1 ? delta * 40 : delta; // line-based wheels report lines
   // Follow the trackpad continuously, then settle on the nearest video.
@@ -707,21 +452,6 @@ function cfMount() {
   const countEl = mk("ytd-cf-count");
   info.append(titleEl, chanEl, statsEl, countEl);
 
-  stage.addEventListener("mousemove", (e) => {
-    if (!cf || cf.opening) return;
-    cf.mouseX = e.clientX;
-    cf.mouseY = e.clientY;
-    const card = e.target.closest?.(".ytd-cf-card");
-    cf.hovering = !!card && card === cf.els[cf.index];
-    if (!cf.hovering) return cfStopPreview();
-    cfArmPreview();
-  });
-  stage.addEventListener("mouseleave", () => {
-    if (!cf) return;
-    cf.hovering = false;
-    cfStopPreview();
-  });
-
   root.append(stage, info);
   root.addEventListener("wheel", cfWheel, { passive: false });
   document.body.append(root);
@@ -733,8 +463,6 @@ function cfMount() {
     index: 0, pos: 0, aim: 0, target: 0, vel: 0, raf: 0, lastFrame: 0, snapTimer: 0,
     done: false, stall: 0, cw: 0,
     detailFor: -1, detailTimer: 0,
-    opening: false, hoverTimer: 0, previewThumb: null, previewing: null,
-    hovering: false, mouseX: 0, mouseY: 0, checkTimer: 0, sbTimer: 0, noNative: false,
     lastLoad: 0, scrolled: false,
     timer: setInterval(cfTick, CF_TICK_MS),
     onResize: () => cf && cfLayout(),
@@ -750,7 +478,6 @@ function cfMount() {
 }
 
 function cfUnmount() {
-  cfStopPreview();
   clearInterval(cf.timer);
   clearTimeout(cf.detailTimer);
   clearTimeout(cf.snapTimer);
@@ -758,33 +485,16 @@ function cfUnmount() {
   window.removeEventListener("resize", cf.onResize);
   cf.ro?.disconnect();
   const root = cf.root;
-  const fade = cf.opening; // we left by opening a video: fade out smoothly
   if (cf.scrolled) window.scrollTo(0, 0);
   cf = null;
-
-  const finish = () => {
-    root.remove();
-    document.documentElement.classList.remove("ytd-cf-active");
-  };
-  if (fade) {
-    root.style.pointerEvents = "none";
-    root.style.transition = "opacity 0.3s";
-    root.style.opacity = "0";
-    setTimeout(finish, 320);
-  } else {
-    finish();
-  }
+  root.remove();
+  document.documentElement.classList.remove("ytd-cf-active");
 }
 
 // Called by content.js on load, on page change, and when a switch changes.
 // eslint-disable-next-line no-unused-vars
 function syncCoverFlow() {
   if (!document.body) return;
-  if (location.pathname === "/watch") {
-    // The player settles after the page change; note it twice to be safe.
-    setTimeout(cfRememberPlayer, 1500);
-    setTimeout(cfRememberPlayer, 4000);
-  }
   const run = cfShouldRun();
   if (run && !cf) cfMount();
   else if (!run && cf) cfUnmount();

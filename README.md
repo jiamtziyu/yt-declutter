@@ -20,6 +20,7 @@ Chrome extension (Manifest V3). Hides YouTube noise. Asks nothing.
 | `watch.js` | Watch page: the short chapter list under the title. |
 | `ambient.js` | Watch page: glow in the video's colors around the player. Off in full screen. |
 | `popup/` | The toggle list. |
+| `icons/` | Toolbar and extensions-page icon, in 4 sizes. |
 
 ## Add a switch
 

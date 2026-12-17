@@ -3,18 +3,43 @@
   "name": "YT Declutter",
   "version": "0.1.0",
   "description": "Hide YouTube noise: Home feed, Shorts, sidebar picks, end cards, comments, autoplay and the bell badge.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://www.youtube.com/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*"
+  ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "YT Declutter"
+    "default_title": "YT Declutter",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*"],
-      "css": ["declutter.css"],
-      "js": ["options.js", "content.js", "coverflow.js", "watch.js", "ambient.js"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "css": [
+        "declutter.css"
+      ],
+      "js": [
+        "options.js",
+        "content.js",
+        "coverflow.js",
+        "watch.js",
+        "ambient.js"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }

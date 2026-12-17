@@ -1,6 +1,6 @@
 // Ambient glow behind the video, like bias lighting.
-// Reads only the four corner colors of the current frame, then lights each
-// corner of the player with a soft CSS gradient in that color. Colors drift to
+// Reads only the four corner colors of the current frame, then colors a
+// blurred panel behind the player with them (see declutter.css). Colors drift to
 // their new value over about half a second, so scene cuts change the light gently.
 // Off in full screen. Uses `settings` from content.js; content.js calls syncAmbient().
 

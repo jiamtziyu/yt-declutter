@@ -24,7 +24,6 @@ const OPTIONS = [
   { key: "calmThumbs", cls: "ytd-calm-thumbs", label: "Home: gray thumbnails until hover", on: false },
   // Needs "Hide Home feed" off. Shows 30 videos, one at a time, then stops.
   { key: "coverflow", cls: "ytd-coverflow", label: "Home: Cover Flow, one video at a time", on: false },
-  { key: "cfDebug", cls: null, label: "Home: Cover Flow debug log (in the browser console)", on: false },
 
   // Watch page, under the video
   { key: "watchAvatar", cls: "ytd-watch-no-avatar", label: "Watch: hide creator picture", on: true },

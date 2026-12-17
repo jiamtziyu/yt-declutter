@@ -248,55 +248,11 @@ html.ytd-cf-active #frosted-glass {
 }
 
 
-/* Zoom into the video: side cards, reflection and text fade out. The layer
-   stops clipping, so the card can grow past the left menu to the player. */
-#ytd-cf.ytd-cf-opening { overflow: visible; }
-#ytd-cf.ytd-cf-opening .ytd-cf-card:not(.ytd-cf-center) { opacity: 0; transition-duration: 0.12s; }
-#ytd-cf.ytd-cf-opening .ytd-cf-mirror { opacity: 0; }
-#ytd-cf.ytd-cf-opening .ytd-cf-info {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-/* Hover preview: YouTube's own preview box, moved onto the center card.
-   coverflow.js sets the four --cf-pv-* values from the card's position. */
-html.ytd-cf-previewing ytd-video-preview {
-  position: fixed !important;
-  left: var(--cf-pv-x) !important;
-  top: var(--cf-pv-y) !important;
-  width: var(--cf-pv-w) !important;
-  height: var(--cf-pv-h) !important;
-  --ytd-video-preview-width: var(--cf-pv-w) !important;
-  --ytd-video-preview-height: var(--cf-pv-h) !important;
-  margin: 0 !important;
-  transform: none !important;
-  visibility: visible !important; /* the hidden grid would hide it otherwise */
-  z-index: 1600 !important; /* above the Cover Flow layer */
-  border-radius: 2px;
-  overflow: hidden;
-  pointer-events: none !important; /* clicks still reach our card */
-}
-
-/* Storyboard slideshow, the fallback hover preview */
-#ytd-cf .ytd-cf-sb {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  background: #000;
-  pointer-events: none;
-}
-#ytd-cf .ytd-cf-sb > div {
-  transform-origin: 0 0;
-  background-repeat: no-repeat;
-}
-
 /* Length and age pill, top right of the center card */
 #ytd-cf .ytd-cf-badge {
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 2; /* stays above the hover preview */
   padding: 4px 9px;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.78);
@@ -408,27 +364,30 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
   isolation: isolate;
   overflow: visible !important;
 }
-/* Four corner lights. Each fades out on an eased curve (many stops, not one
-   straight ramp), so the edge of the glow has no visible bands. The --amb-*
-   colors are "R G B" values that ambient.js updates. */
+/* The glow is a panel the size of the player, colored from its four corners
+   (top edge blends top-left to top-right, bottom edge bottom-left to
+   bottom-right). A blur spreads it past the player's edges. A blurred
+   rectangle fades on a soft S-curve, and its rounded outline follows the
+   player like a squircle: no hard ring, no bands. --amb-reach sets the width.
+   The --amb-* colors are "R G B" values that ambient.js updates. */
 #ytd-ambient {
-  --amb-pad: 110px; /* how far the glow reaches past the player */
+  --amb-reach: 22px;
   position: absolute;
-  inset: calc(var(--amb-pad) * -1);
+  inset: -6px;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.9;
-  filter: blur(18px); /* smooths the last 8-bit steps */
+  opacity: 0.85;
+  filter: blur(var(--amb-reach));
   transition: opacity 0.4s;
-  background:
-    radial-gradient(55% 60% at var(--amb-pad) var(--amb-pad), var(--amb-stops-tl)),
-    radial-gradient(55% 60% at calc(100% - var(--amb-pad)) var(--amb-pad), var(--amb-stops-tr)),
-    radial-gradient(55% 60% at var(--amb-pad) calc(100% - var(--amb-pad)), var(--amb-stops-bl)),
-    radial-gradient(55% 60% at calc(100% - var(--amb-pad)) calc(100% - var(--amb-pad)), var(--amb-stops-br));
-  --amb-stops-tl: rgb(var(--amb-tl, 0 0 0) / 0.85) 0%, rgb(var(--amb-tl, 0 0 0) / 0.72) 12%, rgb(var(--amb-tl, 0 0 0) / 0.55) 25%, rgb(var(--amb-tl, 0 0 0) / 0.38) 38%, rgb(var(--amb-tl, 0 0 0) / 0.23) 52%, rgb(var(--amb-tl, 0 0 0) / 0.12) 66%, rgb(var(--amb-tl, 0 0 0) / 0.05) 80%, rgb(var(--amb-tl, 0 0 0) / 0) 100%;
-  --amb-stops-tr: rgb(var(--amb-tr, 0 0 0) / 0.85) 0%, rgb(var(--amb-tr, 0 0 0) / 0.72) 12%, rgb(var(--amb-tr, 0 0 0) / 0.55) 25%, rgb(var(--amb-tr, 0 0 0) / 0.38) 38%, rgb(var(--amb-tr, 0 0 0) / 0.23) 52%, rgb(var(--amb-tr, 0 0 0) / 0.12) 66%, rgb(var(--amb-tr, 0 0 0) / 0.05) 80%, rgb(var(--amb-tr, 0 0 0) / 0) 100%;
-  --amb-stops-bl: rgb(var(--amb-bl, 0 0 0) / 0.85) 0%, rgb(var(--amb-bl, 0 0 0) / 0.72) 12%, rgb(var(--amb-bl, 0 0 0) / 0.55) 25%, rgb(var(--amb-bl, 0 0 0) / 0.38) 38%, rgb(var(--amb-bl, 0 0 0) / 0.23) 52%, rgb(var(--amb-bl, 0 0 0) / 0.12) 66%, rgb(var(--amb-bl, 0 0 0) / 0.05) 80%, rgb(var(--amb-bl, 0 0 0) / 0) 100%;
-  --amb-stops-br: rgb(var(--amb-br, 0 0 0) / 0.85) 0%, rgb(var(--amb-br, 0 0 0) / 0.72) 12%, rgb(var(--amb-br, 0 0 0) / 0.55) 25%, rgb(var(--amb-br, 0 0 0) / 0.38) 38%, rgb(var(--amb-br, 0 0 0) / 0.23) 52%, rgb(var(--amb-br, 0 0 0) / 0.12) 66%, rgb(var(--amb-br, 0 0 0) / 0.05) 80%, rgb(var(--amb-br, 0 0 0) / 0) 100%;
+  background: linear-gradient(to right, rgb(var(--amb-tl, 0 0 0)), rgb(var(--amb-tr, 0 0 0)));
+}
+#ytd-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(var(--amb-bl, 0 0 0)), rgb(var(--amb-br, 0 0 0)));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
+  mask-image: linear-gradient(to bottom, transparent, #000);
 }
 /* YouTube's own Ambient mode (dark theme) blurs the whole frame. Ours replaces it. */
 html.ytd-ambient-on ytd-watch-flexy #cinematics,
