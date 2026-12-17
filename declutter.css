@@ -42,9 +42,21 @@ html.ytd-no-comments ytd-comments#comments {
   display: none !important;
 }
 
-/* Bell badge */
-html.ytd-no-badge ytd-notification-topbar-button-renderer .yt-spec-icon-badge-shape__badge,
-html.ytd-no-badge ytd-notification-topbar-button-renderer .notification-count {
+/* Notification bell (whole button, badge included) */
+html.ytd-no-bell ytd-masthead ytd-notification-topbar-button-renderer {
+  display: none !important;
+}
+
+/* Create button */
+html.ytd-no-create ytd-masthead ytd-button-renderer:has([aria-label="Create"]),
+html.ytd-no-create ytd-masthead ytd-topbar-menu-button-renderer:has([aria-label="Create"]),
+html.ytd-no-create ytd-masthead button-view-model:has([aria-label="Create"]),
+html.ytd-no-create ytd-masthead #buttons yt-button-shape:has([aria-label="Create"]) {
+  display: none !important;
+}
+
+/* Voice search microphone */
+html.ytd-no-mic ytd-masthead #voice-search-button {
   display: none !important;
 }
 
@@ -53,3 +65,201 @@ html.ytd-no-mixes ytd-radio-renderer,
 html.ytd-no-mixes ytd-compact-radio-renderer {
   display: none !important;
 }
+
+/* ---- Calm Home: keep the feed, lower the volume ---- */
+
+/* Topic chips bar */
+html.ytd-calm-chips ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer {
+  display: none !important;
+}
+
+/* Ad tiles and promo banners */
+html.ytd-calm-ads ytd-ad-slot-renderer,
+html.ytd-calm-ads ytd-in-feed-ad-layout-renderer,
+html.ytd-calm-ads ytd-display-ad-renderer,
+html.ytd-calm-ads ytd-promoted-sparkles-web-renderer,
+html.ytd-calm-ads ytd-banner-promo-renderer,
+html.ytd-calm-ads ytd-rich-item-renderer:has(ytd-ad-slot-renderer),
+html.ytd-calm-ads #masthead-ad {
+  display: none !important;
+}
+
+/* News, posts and other shelves between video rows */
+html.ytd-calm-shelves ytd-browse[page-subtype="home"] ytd-rich-section-renderer {
+  display: none !important;
+}
+
+/* View counts and upload dates */
+html.ytd-calm-meta ytd-browse[page-subtype="home"] #metadata-line,
+html.ytd-calm-meta ytd-browse[page-subtype="home"] .yt-content-metadata-view-model__metadata-row:not(:first-child) {
+  display: none !important;
+}
+
+/* 3 videos per row */
+html.ytd-calm-cols ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 3 !important;
+}
+
+/* Gray thumbnails until hover */
+html.ytd-calm-thumbs ytd-browse[page-subtype="home"] ytd-thumbnail img,
+html.ytd-calm-thumbs ytd-browse[page-subtype="home"] yt-thumbnail-view-model img {
+  filter: grayscale(1);
+  transition: filter 0.15s;
+}
+html.ytd-calm-thumbs ytd-browse[page-subtype="home"] ytd-rich-item-renderer:hover img {
+  filter: none;
+}
+
+/* ---- Copy transcript button and toast ---- */
+#ytd-copy-transcript {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483000;
+  padding: 8px 14px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 18px;
+  background: #fff;
+  color: #111;
+  font: 500 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0.85;
+}
+#ytd-copy-transcript:hover { opacity: 1; }
+#ytd-copy-transcript[disabled] { cursor: wait; opacity: 0.6; }
+
+#ytd-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 60px;
+  z-index: 2147483000;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+  font: 13px/1.3 system-ui, sans-serif;
+}
+
+/* While we read the transcript, keep its panel from flashing on screen */
+html.ytd-scraping ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---- Cover Flow Home feed ---- */
+
+/* Hide YouTube's grid but keep its height, so it still loads more videos */
+html.ytd-coverflow:not(.ytd-cf-grid) ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  visibility: hidden !important;
+}
+
+#ytd-cf {
+  position: fixed;
+  top: 56px; /* below YouTube's top bar */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1500;
+  overflow: hidden;
+  background: var(--yt-spec-base-background, #fff);
+  color: var(--yt-spec-text-primary, #111);
+  font-family: system-ui, sans-serif;
+  user-select: none;
+}
+html.ytd-cf-grid #ytd-cf {
+  background: transparent;
+  pointer-events: none;
+}
+html.ytd-cf-grid #ytd-cf .ytd-cf-stage,
+html.ytd-cf-grid #ytd-cf .ytd-cf-info {
+  display: none;
+}
+
+#ytd-cf .ytd-cf-stage {
+  position: absolute;
+  inset: 0 0 150px 0;
+  perspective: 1200px;
+  perspective-origin: 50% 40%;
+  --cw: clamp(260px, 46vw, 620px);
+}
+#ytd-cf .ytd-cf-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cw);
+  aspect-ratio: 16 / 9;
+  margin-left: calc(var(--cw) / -2);
+  margin-top: calc(var(--cw) * 9 / 16 / -2);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #222;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  -webkit-box-reflect: below 3px linear-gradient(transparent 68%, rgba(255, 255, 255, 0.22));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+}
+#ytd-cf .ytd-cf-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#ytd-cf .ytd-cf-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #111;
+  color: #fff;
+  font-size: 22px;
+  text-align: center;
+}
+
+#ytd-cf .ytd-cf-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  height: 110px;
+  padding: 0 24px;
+  text-align: center;
+}
+#ytd-cf .ytd-cf-title {
+  max-width: 760px;
+  margin: 0 auto;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#ytd-cf .ytd-cf-channel {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--yt-spec-text-secondary, #666);
+}
+#ytd-cf .ytd-cf-count {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--yt-spec-text-secondary, #666);
+}
+
+#ytd-cf .ytd-cf-toggle {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  pointer-events: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: 12px system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0.7;
+}
+#ytd-cf .ytd-cf-toggle:hover { opacity: 1; }

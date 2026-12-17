@@ -1,4 +1,4 @@
-// Builds one checkbox per option. Checked means "hide this".
+// Builds one checkbox per option. Checked means the switch is on.
 // OPTIONS comes from ../options.js.
 
 const defaults = Object.fromEntries(OPTIONS.map((o) => [o.key, o.on]));

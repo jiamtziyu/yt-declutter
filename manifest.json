@@ -13,7 +13,7 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "css": ["declutter.css"],
-      "js": ["options.js", "content.js"],
+      "js": ["options.js", "content.js", "coverflow.js"],
       "run_at": "document_start"
     }
   ]
