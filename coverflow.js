@@ -8,10 +8,13 @@ const CF_LOAD_MS = 900; // minimum gap between "load more" scrolls
 const CF_STALL_TICKS = 10; // ticks with no new tiles before we call it the end
 const CF_VISIBLE = 6; // cards drawn each side of the center
 const CF_DWELL_MS = 350; // wait this long on a video before fetching its likes
+const CF_HOVER_MS = 600; // hover this long on the center video to start the preview
+const CF_OPEN_MS = 480; // length of the "zoom into the video" animation
+const CF_PREVIEW_WAIT_MS = 6000; // give up on a preview that never starts playing
 
-const CF_ANGLE = 64; // degrees the side cards turn
-const CF_FIRST_GAP = 0.86; // first side card, in card widths from center
-const CF_STEP = 0.15; // each further card, in card widths
+const CF_ANGLE = 55; // degrees the side cards turn
+const CF_FIRST_GAP = 0.70; // first side card, in card widths from center
+const CF_STEP = 0.19; // each further card, in card widths
 
 let cf = null; // state while mounted, otherwise null
 
@@ -187,6 +190,7 @@ function cfRenderInfo() {
 }
 
 function cfRender() {
+  if (cf.opening) return;
   const entries = cfEntries();
   cf.index = Math.max(0, Math.min(cf.index, entries.length - 1));
 
@@ -208,11 +212,12 @@ function cfRender() {
       if (far) return;
       const s = Math.sign(d);
       const x = d === 0 ? 0 : s * w * (CF_FIRST_GAP + (abs - 1) * CF_STEP);
-      const z = d === 0 ? 0 : -150;
+      const z = d === 0 ? 0 : -130;
       const r = d === 0 ? 0 : s * CF_ANGLE; // outer edge turns away, like Cover Flow
       el.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${r}deg)`;
       el.style.zIndex = String(100 - abs);
-      el.classList.toggle("ytd-cf-reflect", abs <= 2);
+      el.classList.toggle("ytd-cf-reflect", abs <= 3);
+      el.classList.toggle("ytd-cf-center", d === 0);
     });
   }
   cfRenderInfo();
@@ -229,7 +234,8 @@ function cfRender() {
 /* ---------- Moving and opening ---------- */
 
 function cfGo(i) {
-  if (!cf) return;
+  if (!cf || cf.opening) return;
+  cfStopPreview();
   cf.index = i;
   cfRender();
   cfMaybeLoad();
@@ -237,11 +243,97 @@ function cfGo(i) {
 
 function cfOpen() {
   const cur = cfEntries()[cf.index];
-  if (!cur || cur.end) return;
-  // Click YouTube's own link so the page changes without a reload.
-  if (cur.anchor?.isConnected) cur.anchor.click();
-  else location.assign(`/watch?v=${cur.id}`);
+  if (!cur || cur.end || cf.opening) return;
+  cf.opening = true;
+  cfStopPreview();
+
+  // Zoom the center card to fill the layer while the others fade out.
+  const el = cf.els[cf.index];
+  el.classList.remove("ytd-cf-reflect");
+  const r = el.getBoundingClientRect();
+  const rr = cf.root.getBoundingClientRect();
+  const scale = Math.min(rr.width / r.width, rr.height / r.height);
+  const dx = rr.left + rr.width / 2 - (r.left + r.width / 2);
+  const dy = rr.top + rr.height / 2 - (r.top + r.height / 2);
+  cf.root.classList.add("ytd-cf-opening");
+  el.style.transition = `transform ${CF_OPEN_MS}ms cubic-bezier(0.45, 0, 0.2, 1)`;
+  el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+
+  // Then click YouTube's own link, so the page changes without a reload.
+  setTimeout(() => {
+    if (!cf) return;
+    if (cur.anchor?.isConnected) cur.anchor.click();
+    else location.assign(`/watch?v=${cur.id}`);
+  }, CF_OPEN_MS - 60);
+
+  // If the page never changes, put the carousel back.
+  setTimeout(() => {
+    if (!cf || !cf.opening) return;
+    cf.opening = false;
+    cf.root.classList.remove("ytd-cf-opening");
+    el.style.transition = "";
+    cf.sig = "";
+    cfRender();
+  }, 4000);
 }
+
+/* ---------- Hover preview ---------- */
+
+function cfStopPreview() {
+  if (!cf) return;
+  clearTimeout(cf.hoverTimer);
+  clearTimeout(cf.previewTimer);
+  cf.hoverTimer = 0;
+  cf.previewTimer = 0;
+  cf.previewEl?.remove();
+  cf.previewEl = null;
+}
+
+function cfStartPreview() {
+  const cur = cfEntries()[cf.index];
+  const el = cf.els[cf.index];
+  if (!cur || cur.end || cur.noPreview || !el || cf.opening) return;
+  cfStopPreview();
+
+  const f = document.createElement("iframe");
+  f.className = "ytd-cf-preview";
+  f.allow = "autoplay; encrypted-media";
+  f.tabIndex = -1;
+  f.src =
+    `https://www.youtube.com/embed/${cur.id}?autoplay=1&mute=1&controls=0&modestbranding=1` +
+    `&rel=0&playsinline=1&disablekb=1&iv_load_policy=3&fs=0&loop=1&playlist=${cur.id}` +
+    `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  // Ask the player to report its state, so we can tell playing from an error.
+  f.addEventListener("load", () =>
+    f.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*")
+  );
+  cf.previewEl = f;
+  cf.previewCard = cur;
+  el.append(f);
+
+  // Never started? Drop it and keep the thumbnail.
+  cf.previewTimer = setTimeout(() => {
+    cur.noPreview = true;
+    cfStopPreview();
+  }, CF_PREVIEW_WAIT_MS);
+}
+
+window.addEventListener("message", (e) => {
+  if (!cf || !cf.previewEl || e.source !== cf.previewEl.contentWindow) return;
+  let d;
+  try {
+    d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+  } catch {
+    return;
+  }
+  if (d?.event === "onError") {
+    cf.previewCard.noPreview = true; // not embeddable, so do not retry
+    cfStopPreview();
+  } else if (d?.event === "infoDelivery" && d.info?.playerState === 1) {
+    clearTimeout(cf.previewTimer);
+    cf.previewEl.classList.add("ytd-cf-live"); // fade the video in over the thumbnail
+  }
+});
 
 // YouTube loads more tiles when the page scrolls to the bottom.
 // The grid is hidden but still has height, so scroll the page itself.
@@ -255,7 +347,7 @@ function cfMaybeLoad() {
 }
 
 function cfTick() {
-  if (!cf) return;
+  if (!cf || cf.opening) return;
   cfLayout();
   const before = cf.cards.length;
   cfCollect();
@@ -267,7 +359,7 @@ function cfTick() {
 }
 
 function cfKey(e) {
-  if (!cf || document.documentElement.classList.contains("ytd-cf-grid")) return;
+  if (!cf || cf.opening || document.documentElement.classList.contains("ytd-cf-grid")) return;
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -313,11 +405,25 @@ function cfMount() {
     toggle.textContent = on ? "Cover Flow" : "Show grid";
   });
 
+  stage.addEventListener("mousemove", (e) => {
+    if (cf.opening) return;
+    const card = e.target.closest?.(".ytd-cf-card");
+    if (!card || card !== cf.els[cf.index]) return cfStopPreview();
+    if (!cf.previewEl && !cf.hoverTimer) {
+      cf.hoverTimer = setTimeout(() => {
+        cf.hoverTimer = 0;
+        cfStartPreview();
+      }, CF_HOVER_MS);
+    }
+  });
+  stage.addEventListener("mouseleave", () => cf && cfStopPreview());
+
   root.append(stage, info, toggle);
   root.addEventListener(
     "wheel",
     (e) => {
       e.preventDefault();
+      if (cf.opening) return;
       const now = Date.now();
       if (now - cf.lastStep < 140) return;
       const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -331,12 +437,14 @@ function cfMount() {
     { passive: false }
   );
   document.body.append(root);
+  document.documentElement.classList.add("ytd-cf-active"); // dark page
 
   cf = {
     root, stage, titleEl, chanEl, statsEl, countEl, toggle,
     cards: [], byId: new Map(), els: [],
     index: 0, done: false, stall: 0, cw: 0, sig: "",
     detailFor: -1, detailTimer: 0,
+    opening: false, hoverTimer: 0, previewTimer: 0, previewEl: null, previewCard: null,
     lastLoad: 0, lastStep: 0, acc: 0, scrolled: false,
     timer: setInterval(cfTick, CF_TICK_MS),
     onResize: () => cf && cfLayout(),
@@ -351,14 +459,28 @@ function cfMount() {
 }
 
 function cfUnmount() {
+  cfStopPreview();
   clearInterval(cf.timer);
   clearTimeout(cf.detailTimer);
   window.removeEventListener("resize", cf.onResize);
   cf.ro?.disconnect();
-  cf.root.remove();
+  const root = cf.root;
+  const fade = cf.opening; // we left by opening a video: fade out smoothly
   if (cf.scrolled) window.scrollTo(0, 0);
-  document.documentElement.classList.remove("ytd-cf-grid");
   cf = null;
+
+  const finish = () => {
+    root.remove();
+    document.documentElement.classList.remove("ytd-cf-active", "ytd-cf-grid");
+  };
+  if (fade) {
+    root.style.pointerEvents = "none";
+    root.style.transition = "opacity 0.3s";
+    root.style.opacity = "0";
+    setTimeout(finish, 320);
+  } else {
+    finish();
+  }
 }
 
 // Called by content.js on load, on page change, and when a switch changes.
