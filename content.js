@@ -29,7 +29,7 @@ function turnAutoplayOff(tries = 20) {
 
 function refresh() {
   applyClasses();
-  if (typeof syncCoverFlow === "function") syncCoverFlow();
+  if (typeof syncRows === "function") syncRows();
   if (typeof syncWatchPage === "function") syncWatchPage();
   if (typeof syncAmbient === "function") syncAmbient();
   turnAutoplayOff();
@@ -51,5 +51,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // YouTube changes pages without a reload. Re-apply after each move.
 document.addEventListener("yt-navigate-finish", refresh);
 document.addEventListener("DOMContentLoaded", () => {
-  if (typeof syncCoverFlow === "function") syncCoverFlow();
+  if (typeof syncRows === "function") syncRows();
 });

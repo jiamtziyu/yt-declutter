@@ -22,8 +22,6 @@ const OPTIONS = [
   { key: "calmMeta", cls: "ytd-calm-meta", label: "Home: hide view counts and dates", on: false },
   { key: "calmCols", cls: "ytd-calm-cols", label: "Home: 3 videos per row", on: false },
   { key: "calmThumbs", cls: "ytd-calm-thumbs", label: "Home: gray thumbnails until hover", on: false },
-  // Needs "Hide Home feed" off. Shows 30 videos, one at a time, then stops.
-  { key: "coverflow", cls: "ytd-coverflow", label: "Home: Cover Flow, one video at a time", on: false },
 
   // Watch page, under the video
   { key: "watchAvatar", cls: "ytd-watch-no-avatar", label: "Watch: hide creator picture", on: true },
@@ -31,4 +29,11 @@ const OPTIONS = [
   { key: "watchActions", cls: "ytd-watch-no-actions", label: "Watch: hide Share, Ask, Save, More", on: true },
   { key: "watchBelow", cls: "ytd-watch-only-chapters", label: "Watch: below the video, show only chapters", on: true },
   { key: "ambient", cls: "ytd-ambient-on", label: "Watch: ambient glow around the video", on: true },
+
+  // Netflix-style rows on Home, Search, Subscriptions and a channel's Videos tab
+  { key: "rows", cls: null, label: "Netflix-style rows on Home, Search, Subscriptions, Channel videos", on: true },
+  { key: "rowsSound", cls: null, label: "Rows: play the preview with sound", on: true },
+
+  // Search results
+  { key: "searchLean", cls: "ytd-search-lean", label: "Search: hide badges, chapters strip and ⋮ menu", on: true },
 ];

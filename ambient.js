@@ -1,13 +1,19 @@
 // Ambient glow behind the video, like bias lighting.
-// Reads only the four corner colors of the current frame, then colors a
-// blurred panel behind the player with them (see declutter.css). Colors drift to
+// Reads 8 colors along each edge of the current frame, then colors each side
+// of a blurred panel behind the player with them (see declutter.css). Colors drift to
 // their new value over about half a second, so scene cuts change the light gently.
 // Off in full screen. Uses `settings` from content.js; content.js calls syncAmbient().
 
-const AMB_SAMPLE_MS = 150; // how often to read the corner colors
+const AMB_SAMPLE_MS = 150; // how often to read the edge colors
 const AMB_FADE_S = 0.5; // time for the light to follow a color change
-const AMB_GRID = 8; // the frame is shrunk to 8 x 8 before reading
-const AMB_CORNERS = { tl: [0, 0], tr: [AMB_GRID - 2, 0], bl: [0, AMB_GRID - 2], br: [AMB_GRID - 2, AMB_GRID - 2] };
+const AMB_GRID = 8; // the frame is shrunk to 8 x 8; each edge gives 8 colors
+// Each side lists its 8 cells from start to end of that edge.
+const AMB_SIDES = {
+  top: (k) => [k, 0],
+  bottom: (k) => [k, AMB_GRID - 1],
+  left: (k) => [0, k],
+  right: (k) => [AMB_GRID - 1, k],
+};
 
 const amb = { el: null, host: null, raf: 0, lastSample: 0, lastFrame: 0, ctx: null, target: null, shown: null, broken: false };
 
@@ -27,23 +33,20 @@ function ambRemove() {
   amb.target = amb.shown = null;
 }
 
-// Average color of a 2 x 2 block of the shrunken frame, for each corner.
+// The colors along each edge of the shrunken frame: 8 per side.
 function ambSample(v) {
   if (amb.broken) return null;
   try {
     amb.ctx.drawImage(v, 0, 0, AMB_GRID, AMB_GRID);
     const data = amb.ctx.getImageData(0, 0, AMB_GRID, AMB_GRID).data;
     const out = {};
-    for (const [k, [cx, cy]] of Object.entries(AMB_CORNERS)) {
-      const sum = [0, 0, 0];
-      for (let y = cy; y < cy + 2; y++)
-        for (let x = cx; x < cx + 2; x++) {
-          const i = (y * AMB_GRID + x) * 4;
-          sum[0] += data[i];
-          sum[1] += data[i + 1];
-          sum[2] += data[i + 2];
-        }
-      out[k] = sum.map((n) => n / 4);
+    for (const [side, cell] of Object.entries(AMB_SIDES)) {
+      out[side] = [];
+      for (let k = 0; k < AMB_GRID; k++) {
+        const [x, y] = cell(k);
+        const i = (y * AMB_GRID + x) * 4;
+        out[side].push([data[i], data[i + 1], data[i + 2]]);
+      }
     }
     return out;
   } catch {
@@ -79,22 +82,26 @@ function ambFrame(now) {
   if (!amb.target) return;
   if (!amb.shown) amb.shown = JSON.parse(JSON.stringify(amb.target));
 
-  // Ease the shown colors toward the target. Stop writing once they match.
+  // Ease each shown color toward its target. Write a side only when it moved.
   const k = 1 - Math.exp(-dt / AMB_FADE_S);
-  let moved = false;
-  for (const key of Object.keys(AMB_CORNERS)) {
-    const s = amb.shown[key];
-    const t = amb.target[key];
-    for (let i = 0; i < 3; i++) {
-      const d = t[i] - s[i];
-      if (Math.abs(d) > 0.5) {
-        s[i] += d * k;
-        moved = true;
+  for (const side of Object.keys(AMB_SIDES)) {
+    let moved = !amb.el.style.getPropertyValue(`--amb-${side}`);
+    amb.shown[side].forEach((s, n) => {
+      const t = amb.target[side][n];
+      for (let i = 0; i < 3; i++) {
+        const d = t[i] - s[i];
+        if (Math.abs(d) > 0.5) {
+          s[i] += d * k;
+          moved = true;
+        }
       }
-    }
-    if (moved || !amb.el.style.getPropertyValue(`--amb-${key}`)) {
-      amb.el.style.setProperty(`--amb-${key}`, s.map((n) => Math.round(n)).join(" "));
-    }
+    });
+    if (!moved) continue;
+    // A gradient with one stop per cell, centred in its cell.
+    const stops = amb.shown[side]
+      .map((c, n) => `rgb(${c.map(Math.round).join(" ")}) ${(((n + 0.5) / AMB_GRID) * 100).toFixed(1)}%`)
+      .join(", ");
+    amb.el.style.setProperty(`--amb-${side}`, stops);
   }
 }
 

@@ -113,160 +113,6 @@ html.ytd-calm-thumbs ytd-browse[page-subtype="home"] ytd-rich-item-renderer:hove
   filter: none;
 }
 
-/* ---- Cover Flow Home feed ---- */
-
-/* Hide YouTube's grid but keep its height, so it still loads more videos */
-html.ytd-cf-active ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
-  visibility: hidden !important;
-}
-
-/* The top bar's glass backing grows to cover the chips row. Without chips it
-   shows as an empty white bar over the carousel, so drop it. */
-html.ytd-cf-active #frosted-glass {
-  display: none !important;
-}
-
-/* The layer fits YouTube's middle section. coverflow.js sets left and top. */
-#ytd-cf {
-  position: fixed;
-  top: 56px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1500;
-  overflow: hidden;
-  /* Dark stage with a soft spotlight, like the Apple Cover Flow */
-  background: radial-gradient(ellipse 70% 80% at 50% 35%, #2b2b2e 0%, #121214 60%, #050506 100%);
-  color: #f2f2f2;
-  font-family: system-ui, sans-serif;
-  user-select: none;
-}
-
-#ytd-cf .ytd-cf-stage {
-  position: absolute;
-  inset: 0 0 170px 0;
-  perspective: 1200px; /* coverflow.js scales this with the card size */
-  perspective-origin: 50% 50%;
-}
-/* preserve-3d makes the browser sort cards by their real depth, so what sits
-   in front on screen is what sits in front in space */
-#ytd-cf .ytd-cf-track {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-}
-#ytd-cf .ytd-cf-card {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--cw);
-  aspect-ratio: 16 / 9;
-  margin-left: calc(var(--cw) / -2);
-  margin-top: calc(var(--cw) * 9 / 16 / -2);
-  cursor: pointer;
-  will-change: transform;
-  transition: opacity 0.25s; /* coverflow.js moves the cards every frame */
-}
-#ytd-cf .ytd-cf-face {
-  position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  overflow: hidden;
-  background: #222;
-}
-/* Reflection: a flipped copy under the card, faded out downwards */
-#ytd-cf .ytd-cf-mirror {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 2px);
-  height: 100%;
-  overflow: hidden;
-  border-radius: 2px;
-  transform: scaleY(-1);
-  opacity: 0.34;
-  -webkit-mask-image: linear-gradient(transparent 50%, #000);
-  mask-image: linear-gradient(transparent 50%, #000);
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-#ytd-cf .ytd-cf-face img,
-#ytd-cf .ytd-cf-mirror img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
-}
-#ytd-cf .ytd-cf-end {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  box-sizing: border-box;
-  background: #111;
-  color: #fff;
-  font-size: 22px;
-  text-align: center;
-}
-
-#ytd-cf .ytd-cf-info {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 16px;
-  height: 140px;
-  padding: 0 24px;
-  text-align: center;
-}
-#ytd-cf .ytd-cf-title {
-  max-width: 760px;
-  margin: 0 auto;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-#ytd-cf .ytd-cf-channel {
-  margin-top: 4px;
-  font-size: 14px;
-  color: #c4c4c8;
-}
-#ytd-cf .ytd-cf-stats {
-  margin-top: 4px;
-  min-height: 18px;
-  font-size: 13px;
-  color: #9a9aa0;
-}
-#ytd-cf .ytd-cf-count {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #7c7c82;
-}
-
-
-/* Length and age pill, top right of the center card */
-#ytd-cf .ytd-cf-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 4px 9px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.78);
-  color: #fff;
-  font: 12px/1.2 system-ui, sans-serif;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-#ytd-cf .ytd-cf-badge b { font-weight: 500; }
-#ytd-cf .ytd-cf-badge:empty { display: none; }
-#ytd-cf .ytd-cf-center .ytd-cf-badge { opacity: 1; }
-
 /* ---- Watch page, under the video (checked on the live page) ---- */
 
 /* Creator picture next to the channel name */
@@ -364,12 +210,12 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
   isolation: isolate;
   overflow: visible !important;
 }
-/* The glow is a panel the size of the player, colored from its four corners
-   (top edge blends top-left to top-right, bottom edge bottom-left to
-   bottom-right). A blur spreads it past the player's edges. A blurred
-   rectangle fades on a soft S-curve, and its rounded outline follows the
-   player like a squircle: no hard ring, no bands. --amb-reach sets the width.
-   The --amb-* colors are "R G B" values that ambient.js updates. */
+/* The glow is a panel the size of the player. Each side is a band colored
+   with 8 colors read along that edge of the video, so light above a red
+   object at the top centre is red. A blur spreads the panel past the player's
+   edges: a blurred rectangle fades on a soft S-curve, and its rounded outline
+   follows the player like a squircle. --amb-reach sets the width.
+   The --amb-top/bottom/left/right values are gradient stops from ambient.js. */
 #ytd-ambient {
   --amb-reach: 22px;
   position: absolute;
@@ -379,15 +225,11 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
   opacity: 0.85;
   filter: blur(var(--amb-reach));
   transition: opacity 0.4s;
-  background: linear-gradient(to right, rgb(var(--amb-tl, 0 0 0)), rgb(var(--amb-tr, 0 0 0)));
-}
-#ytd-ambient::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, rgb(var(--amb-bl, 0 0 0)), rgb(var(--amb-br, 0 0 0)));
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000);
-  mask-image: linear-gradient(to bottom, transparent, #000);
+  background:
+    linear-gradient(to bottom, var(--amb-left, #000 0%, #000 100%)) left / 30% 100% no-repeat,
+    linear-gradient(to bottom, var(--amb-right, #000 0%, #000 100%)) right / 30% 100% no-repeat,
+    linear-gradient(to right, var(--amb-top, #000 0%, #000 100%)) top / 100% 50% no-repeat,
+    linear-gradient(to right, var(--amb-bottom, #000 0%, #000 100%)) bottom / 100% 50% no-repeat;
 }
 /* YouTube's own Ambient mode (dark theme) blurs the whole frame. Ours replaces it. */
 html.ytd-ambient-on ytd-watch-flexy #cinematics,
@@ -407,4 +249,188 @@ html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead ytd-se
   background: rgba(15, 15, 15, 0.35) !important;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
+}
+
+/* Dark theme watch page: YouTube fills the top bar once you scroll. Keep it
+   see-through, matching the search field, so the glow still shows behind it. */
+html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead #background {
+  background: rgba(15, 15, 15, 0.35) !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* ---- Search results (checked on the live page) ---- */
+/* Badges such as New, 4K and products; the chapters strip; the ⋮ menu.
+   The length badge on the thumbnail stays. */
+html.ytd-search-lean ytd-search ytd-video-renderer .text-wrapper ytd-badge-supported-renderer,
+html.ytd-search-lean ytd-search ytd-video-renderer .text-wrapper #badges,
+html.ytd-search-lean ytd-search ytd-video-renderer #expandable-metadata,
+html.ytd-search-lean ytd-search ytd-video-renderer #menu {
+  display: none !important;
+}
+
+/* ---- Netflix-style rows (rows.js) on Home, Search, Subscriptions, Channel ---- */
+
+/* YouTube's own list stays on the page so it keeps loading and keeps its
+   hover preview, but it sits off-screen and invisible. */
+html.ytd-nf-active [ytd-nf-source] {
+  position: absolute !important;
+  left: -300vw !important;
+  top: 0 !important;
+  width: 1100px !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* When our last row nears the bottom, pin YouTube's "load more" marker inside
+   the screen (still invisible) so YouTube fetches the next batch. */
+html.ytd-nf-active.ytd-nf-more [ytd-nf-source] ytd-continuation-item-renderer {
+  position: fixed !important;
+  top: 40vh !important;
+  left: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+}
+
+#ytd-nf {
+  --nf-w: 260px; /* tile width */
+  --nf-grow: 500px; /* grown tile width */
+  padding: 8px 0 40px;
+  color: #0f0f0f;
+  font-family: "Roboto", "Arial", sans-serif;
+}
+html[dark] #ytd-nf { color: #f1f1f1; }
+
+#ytd-nf .ytd-nf-row { margin: 0 0 8px; }
+#ytd-nf .ytd-nf-row-name {
+  margin: 0 0 8px 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+#ytd-nf .ytd-nf-wrap { position: relative; }
+
+/* One row scrolls sideways. Its height is fixed to the grown tile, so rows
+   below never jump when a tile grows. */
+#ytd-nf .ytd-nf-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: calc(var(--nf-grow) * 9 / 16 + 112px);
+  padding: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+#ytd-nf .ytd-nf-strip::-webkit-scrollbar { display: none; }
+
+#ytd-nf .ytd-nf-arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 36px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 34px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+}
+#ytd-nf .ytd-nf-prev { left: -36px; }
+#ytd-nf .ytd-nf-next { right: -36px; }
+#ytd-nf .ytd-nf-wrap:hover .ytd-nf-arrow { opacity: 0.7; }
+#ytd-nf .ytd-nf-arrow:hover { opacity: 1 !important; }
+
+/* Tiles. Width changes on grow, so neighbours slide aside in place. */
+#ytd-nf .ytd-nf-tile {
+  flex: none;
+  width: var(--nf-w);
+  border-radius: 12px;
+  outline: none;
+  cursor: pointer;
+  transition: width 0.38s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+#ytd-nf .ytd-nf-tile.ytd-nf-grown { width: var(--nf-grow); }
+#ytd-nf .ytd-nf-tile:focus-visible .ytd-nf-thumb { box-shadow: 0 0 0 3px #3ea6ff; }
+
+#ytd-nf .ytd-nf-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.2);
+}
+#ytd-nf .ytd-nf-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#ytd-nf .ytd-nf-len {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+}
+#ytd-nf .ytd-nf-len:empty { display: none; }
+#ytd-nf .ytd-nf-playing .ytd-nf-len { display: none; } /* the preview shows its own time */
+
+#ytd-nf .ytd-nf-title {
+  margin: 8px 2px 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#ytd-nf .ytd-nf-chan,
+#ytd-nf .ytd-nf-meta,
+#ytd-nf .ytd-nf-desc {
+  margin: 2px 2px 0;
+  font-size: 13px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Length, age, views and the description line show only on the grown tile. */
+#ytd-nf .ytd-nf-meta,
+#ytd-nf .ytd-nf-desc { display: none; }
+#ytd-nf .ytd-nf-grown .ytd-nf-title { font-size: 16px; }
+#ytd-nf .ytd-nf-grown .ytd-nf-meta,
+#ytd-nf .ytd-nf-grown .ytd-nf-desc { display: block; }
+
+#ytd-nf .ytd-nf-end {
+  padding: 24px 4px;
+  font-size: 16px;
+  opacity: 0.7;
+}
+#ytd-nf .ytd-nf-end:empty { display: none; }
+
+/* YouTube's own preview box, moved onto the grown tile's picture.
+   rows.js sets the four --nf-pv-* values from the picture's position. */
+html.ytd-nf-previewing ytd-video-preview {
+  position: fixed !important;
+  left: var(--nf-pv-x) !important;
+  top: var(--nf-pv-y) !important;
+  width: var(--nf-pv-w) !important;
+  height: var(--nf-pv-h) !important;
+  --ytd-video-preview-width: var(--nf-pv-w) !important;
+  --ytd-video-preview-height: var(--nf-pv-h) !important;
+  margin: 0 !important;
+  transform: none !important;
+  visibility: visible !important; /* YouTube's list is hidden; its preview must not be */
+  z-index: 1000 !important; /* under the top bar */
+  border-radius: 12px;
+  overflow: hidden;
+  pointer-events: none !important; /* clicks still reach our tile */
 }

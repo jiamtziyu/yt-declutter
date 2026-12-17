@@ -29,7 +29,7 @@
       "js": [
         "options.js",
         "content.js",
-        "coverflow.js",
+        "rows.js",
         "watch.js",
         "ambient.js"
       ],
