@@ -147,6 +147,8 @@ function refresh() {
   applyClasses();
   syncButton();
   if (typeof syncCoverFlow === "function") syncCoverFlow();
+  if (typeof syncWatchPage === "function") syncWatchPage();
+  if (typeof syncAmbient === "function") syncAmbient();
   turnAutoplayOff();
 }
 

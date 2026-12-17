@@ -24,8 +24,11 @@ html.ytd-no-shorts grid-shelf-view-model:has(a[href^="/shorts/"]) {
   display: none !important;
 }
 
-/* Sidebar recommendations on the watch page */
-html.ytd-no-sidebar ytd-watch-flexy #secondary {
+/* Recommended videos on the watch page. In a narrow window YouTube moves
+   them from the right column to below the video, so hide them in both places. */
+html.ytd-no-sidebar ytd-watch-flexy #secondary,
+html.ytd-no-sidebar ytd-watch-flexy #related,
+html.ytd-no-sidebar ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
   display: none !important;
 }
 
@@ -202,7 +205,7 @@ html.ytd-cf-active #frosted-glass {
   background: #222;
   cursor: pointer;
   will-change: transform;
-  transition: transform 0.38s cubic-bezier(0.22, 0.8, 0.25, 1), opacity 0.25s;
+  transition: opacity 0.25s; /* coverflow.js moves the cards every frame */
 }
 /* Reflection costs a lot to draw, so only the three middle cards get one */
 #ytd-cf .ytd-cf-card.ytd-cf-reflect {
@@ -272,18 +275,24 @@ html.ytd-cf-active #frosted-glass {
   transition: opacity 0.2s;
 }
 
-/* Hover preview sits over the thumbnail and fades in once it plays */
-#ytd-cf .ytd-cf-preview {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
+/* Hover preview: YouTube's own preview box, moved onto the center card.
+   coverflow.js sets the four --cf-pv-* values from the card's position. */
+html.ytd-cf-previewing ytd-video-preview {
+  position: fixed !important;
+  left: var(--cf-pv-x) !important;
+  top: var(--cf-pv-y) !important;
+  width: var(--cf-pv-w) !important;
+  height: var(--cf-pv-h) !important;
+  --ytd-video-preview-width: var(--cf-pv-w) !important;
+  --ytd-video-preview-height: var(--cf-pv-h) !important;
+  margin: 0 !important;
+  transform: none !important;
+  visibility: visible !important; /* the hidden grid would hide it otherwise */
+  z-index: 1600 !important; /* above the Cover Flow layer */
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none !important; /* clicks still reach our card */
 }
-#ytd-cf .ytd-cf-preview.ytd-cf-live { opacity: 1; }
 
 /* Length and age pill, top right of the center card */
 #ytd-cf .ytd-cf-badge {
@@ -304,3 +313,109 @@ html.ytd-cf-active #frosted-glass {
 #ytd-cf .ytd-cf-badge b { font-weight: 500; }
 #ytd-cf .ytd-cf-badge:empty { display: none; }
 #ytd-cf .ytd-cf-center .ytd-cf-badge { opacity: 1; }
+
+/* ---- Watch page, under the video (checked on the live page) ---- */
+
+/* Creator picture next to the channel name */
+html.ytd-watch-no-avatar ytd-watch-metadata ytd-video-owner-renderer > a:has(#avatar) {
+  display: none !important;
+}
+
+/* Like count. The like and dislike buttons stay. */
+html.ytd-watch-no-likecount ytd-watch-metadata like-button-view-model .ytSpecButtonShapeNextButtonTextContent,
+html.ytd-watch-no-likecount ytd-watch-metadata like-button-view-model .yt-spec-button-shape-next__button-text-content {
+  display: none !important;
+}
+
+/* Round buttons after like and dislike: Share, Ask, Save, Download, More */
+html.ytd-watch-no-actions ytd-watch-metadata #top-level-buttons-computed > :not(segmented-like-dislike-button-view-model),
+html.ytd-watch-no-actions ytd-watch-metadata #actions ytd-menu-renderer > #flexible-item-buttons,
+html.ytd-watch-no-actions ytd-watch-metadata #actions ytd-menu-renderer > yt-icon-button#button,
+html.ytd-watch-no-actions ytd-watch-metadata #actions ytd-menu-renderer > yt-button-shape {
+  display: none !important;
+}
+
+/* Below the video: keep the title row and the channel row, hide the rest.
+   watch.js adds a chapter list (#ytd-wp-chapters) when the video has chapters. */
+html.ytd-watch-only-chapters ytd-watch-flexy #below > *:not(:has(ytd-watch-metadata)):not(#ytd-wp-chapters),
+html.ytd-watch-only-chapters ytd-watch-flexy ytd-watch-metadata #middle-row,
+html.ytd-watch-only-chapters ytd-watch-flexy ytd-watch-metadata #bottom-row,
+html.ytd-watch-only-chapters ytd-watch-flexy #below ytd-comments#comments,
+html.ytd-watch-only-chapters ytd-watch-flexy #below ytd-watch-metadata ~ *:not(#ytd-wp-chapters),
+html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
+  display: none !important;
+}
+
+#ytd-wp-chapters {
+  margin: 16px 0 24px;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  font-family: "Roboto", "Arial", sans-serif;
+}
+#ytd-wp-chapters .ytd-wp-head {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#ytd-wp-chapters ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#ytd-wp-chapters button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 14px/1.3 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#ytd-wp-chapters button:hover {
+  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+}
+#ytd-wp-chapters .ytd-wp-time {
+  flex: none;
+  min-width: 44px;
+  color: var(--yt-spec-call-to-action, #065fd4);
+  font-variant-numeric: tabular-nums;
+}
+#ytd-wp-chapters .ytd-wp-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ytd-wp-chapters li.ytd-wp-now button {
+  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.06));
+  font-weight: 600;
+}
+
+/* ---- Ambient glow behind the video (ambient.js draws the canvas) ---- */
+/* The player box becomes its own layer, so the glow sits behind the video
+   but in front of the page. */
+.ytd-amb-host {
+  position: relative;
+  isolation: isolate;
+  overflow: visible !important;
+}
+#ytd-ambient {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: calc(100% + 120px);
+  height: calc(100% + 120px);
+  z-index: -1;
+  filter: blur(40px) saturate(1.8);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+#ytd-ambient.ytd-amb-off {
+  opacity: 0;
+}
