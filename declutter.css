@@ -154,9 +154,10 @@ html.ytd-coverflow:not(.ytd-cf-grid) ytd-browse[page-subtype="home"] ytd-rich-gr
   visibility: hidden !important;
 }
 
+/* The layer fits YouTube's middle section. coverflow.js sets left and top. */
 #ytd-cf {
   position: fixed;
-  top: 56px; /* below YouTube's top bar */
+  top: 56px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -178,10 +179,9 @@ html.ytd-cf-grid #ytd-cf .ytd-cf-info {
 
 #ytd-cf .ytd-cf-stage {
   position: absolute;
-  inset: 0 0 150px 0;
-  perspective: 1200px;
-  perspective-origin: 50% 40%;
-  --cw: clamp(260px, 46vw, 620px);
+  inset: 0 0 170px 0;
+  perspective: 1100px;
+  perspective-origin: 50% 45%;
 }
 #ytd-cf .ytd-cf-card {
   position: absolute;
@@ -191,19 +191,23 @@ html.ytd-cf-grid #ytd-cf .ytd-cf-info {
   aspect-ratio: 16 / 9;
   margin-left: calc(var(--cw) / -2);
   margin-top: calc(var(--cw) * 9 / 16 / -2);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
   background: #222;
   cursor: pointer;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  -webkit-box-reflect: below 3px linear-gradient(transparent 68%, rgba(255, 255, 255, 0.22));
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+  will-change: transform;
+  transition: transform 0.38s cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+/* Reflection costs a lot to draw, so only the three middle cards get one */
+#ytd-cf .ytd-cf-card.ytd-cf-reflect {
+  -webkit-box-reflect: below 2px linear-gradient(transparent 72%, rgba(255, 255, 255, 0.18));
 }
 #ytd-cf .ytd-cf-card img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none;
 }
 #ytd-cf .ytd-cf-end {
   display: flex;
@@ -221,8 +225,8 @@ html.ytd-cf-grid #ytd-cf .ytd-cf-info {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 24px;
-  height: 110px;
+  bottom: 16px;
+  height: 140px;
   padding: 0 24px;
   text-align: center;
 }
@@ -240,12 +244,19 @@ html.ytd-cf-grid #ytd-cf .ytd-cf-info {
 #ytd-cf .ytd-cf-channel {
   margin-top: 4px;
   font-size: 14px;
-  color: var(--yt-spec-text-secondary, #666);
+  color: var(--yt-spec-text-secondary, #606060);
+}
+#ytd-cf .ytd-cf-stats {
+  margin-top: 4px;
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--yt-spec-text-secondary, #606060);
 }
 #ytd-cf .ytd-cf-count {
   margin-top: 8px;
   font-size: 12px;
-  color: var(--yt-spec-text-secondary, #666);
+  color: var(--yt-spec-text-secondary, #606060);
+  opacity: 0.8;
 }
 
 #ytd-cf .ytd-cf-toggle {
