@@ -331,3 +331,23 @@ html.ytd-cf-active:not(.ytd-cf-grid) ytd-mini-guide-renderer {
 html.ytd-cf-active:not([dark]):not(.ytd-cf-grid) ytd-topbar-logo-renderer {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* Length and age pill, top right of the center card */
+#ytd-cf .ytd-cf-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2; /* stays above the hover preview */
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font: 12px/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+#ytd-cf .ytd-cf-badge b { font-weight: 500; }
+#ytd-cf .ytd-cf-badge:empty { display: none; }
+#ytd-cf .ytd-cf-center .ytd-cf-badge { opacity: 1; }

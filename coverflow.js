@@ -32,7 +32,8 @@ function cfEntries() {
 /* ---------- Reading YouTube's tiles ---------- */
 
 const CF_RE_VIEWS = /^(no|[\d.,]+\s*[KMB]?)\s+views?$/i;
-const CF_RE_AGE = /\bago$|^streamed|^premiered|\bwatching$/i;
+const CF_RE_AGE = /\bago$|^streamed|^premiered/i;
+const CF_RE_WATCHING = /\bwatching$/i;
 const CF_RE_DUR = /^\d{1,2}:\d{2}(:\d{2})?$/;
 const CF_RE_BADGE = /^(•|new|live|mix|sponsored|ad|verified|shorts?|\d+\s*(of|\/)\s*\d+)$/i;
 
@@ -49,7 +50,9 @@ function cfLeafTexts(tile) {
 // Class names change often, so read the tile by what the text looks like.
 function cfReadTile(tile, a) {
   const leaves = cfLeafTexts(tile);
-  const rest = leaves.filter((t) => !CF_RE_DUR.test(t) && !CF_RE_AGE.test(t) && !CF_RE_BADGE.test(t));
+  const rest = leaves.filter(
+    (t) => !CF_RE_DUR.test(t) && !CF_RE_AGE.test(t) && !CF_RE_BADGE.test(t) && !CF_RE_WATCHING.test(t)
+  );
 
   const titleEl = tile.querySelector(
     "h3[title], #video-title, a.yt-lockup-metadata-view-model__title, h3 a, h3"
@@ -66,7 +69,10 @@ function cfReadTile(tile, a) {
     pickChannel(after) ||
     pickChannel(rest) ||
     "";
-  return { title, channel, views };
+  // Length and upload age, in YouTube's own words ("12:34", "1 week ago").
+  const duration = leaves.find((t) => CF_RE_DUR.test(t)) || (leaves.some((t) => /^live$/i.test(t)) ? "LIVE" : "");
+  const age = leaves.find((t) => CF_RE_AGE.test(t)) || "";
+  return { title, channel, views, duration, age };
 }
 
 function cfCollect() {
@@ -85,11 +91,13 @@ function cfCollect() {
     if (known) {
       // Tiles fill in late. Keep the best text we have seen.
       known.anchor = a;
-      if (!known.title || !known.channel || !known.views) {
+      if (!known.title || !known.channel || !known.views || !known.duration || !known.age) {
         const t = cfReadTile(tile, a);
         known.title = known.title || t.title;
         known.channel = known.channel || t.channel;
         known.views = known.views || t.views;
+        known.duration = known.duration || t.duration;
+        known.age = known.age || t.age;
       }
       continue;
     }
@@ -110,6 +118,13 @@ function cfUnescape(s) {
   }
 }
 
+function cfClock(total) {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
 async function cfFetchDetails(card) {
   if (!card || card.end || card.fetched) return;
   card.fetched = true;
@@ -121,6 +136,8 @@ async function cfFetchDetails(card) {
     const views = html.match(/"viewCount":"(\d+)"/)?.[1];
     const author = html.match(/"author":"((?:[^"\\]|\\.)*)"/)?.[1];
     const title = html.match(/"videoDetails":\{[^}]*?"title":"((?:[^"\\]|\\.)*)"/)?.[1];
+    const secs = Number(html.match(/"lengthSeconds":"(\d+)"/)?.[1]);
+    if (!card.duration && secs) card.duration = cfClock(secs);
     if (like) card.likes = cfCompact.format(Number(like));
     if (views) card.views = `${cfCompact.format(Number(views))} views`;
     if (!card.channel && author) card.channel = cfUnescape(author);
@@ -150,6 +167,9 @@ function cfMakeEl(entry, i) {
       img.src = `https://i.ytimg.com/vi/${entry.id}/mqdefault.jpg`;
     };
     el.append(img);
+    const badge = document.createElement("div");
+    badge.className = "ytd-cf-badge"; // length and age pill, shown on the center card
+    el.append(badge);
   }
   el.addEventListener("click", () => (i === cf.index ? cfOpen() : cfGo(i)));
   cf.stage.append(el);
@@ -175,8 +195,25 @@ function cfLayout() {
   }
 }
 
+function cfSetBadge(el, c) {
+  const b = el?.querySelector(".ytd-cf-badge");
+  if (!b) return;
+  const key = `${c.duration || ""}|${c.age || ""}`;
+  if (b.dataset.k === key) return;
+  b.dataset.k = key;
+  b.textContent = "";
+  if (c.duration) {
+    const strong = document.createElement("b");
+    strong.textContent = c.duration;
+    b.append(strong);
+  }
+  if (c.duration && c.age) b.append(" · ");
+  if (c.age) b.append(c.age);
+}
+
 function cfRenderInfo() {
   const cur = cfEntries()[cf.index];
+  if (cur && !cur.end) cfSetBadge(cf.els[cf.index], cur);
   cf.titleEl.textContent = !cur ? "Loading…" : cur.end ? "Come back tomorrow." : cur.title || "";
   cf.chanEl.textContent = cur && !cur.end ? cur.channel || "" : "";
   const bits = [];
