@@ -16,7 +16,7 @@ Chrome extension (Manifest V3). Hides YouTube noise. Asks nothing.
 | `options.js` | The list of switches. Add a row here to add a switch. |
 | `declutter.css` | Every YouTube selector. Fix breakage here. |
 | `content.js` | Adds classes to `<html>`, turns autoplay off. |
-| `rows.js` | Netflix-style rows on Home (stops after 30), Search, Subscriptions and Channel videos. Rest on a tile to grow it and play its preview. |
+| `rows.js` | Netflix-style page on Home (stops after 30), Search, Subscriptions and Channel videos: a big main video that plays its preview, a row of tall tiles, then rows of wide tiles. Rest on a tile to show it in the main video. |
 | `watch.js` | Watch page: the short chapter list under the title. |
 | `ambient.js` | Watch page: glow in the video's colors around the player. Off in full screen. |
 | `popup/` | The toggle list. |

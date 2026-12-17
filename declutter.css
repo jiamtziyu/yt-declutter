@@ -261,12 +261,14 @@ html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead #backg
 }
 
 /* ---- Search results (checked on the live page) ---- */
-/* Badges such as New, 4K and products; the chapters strip; the ⋮ menu.
+/* Badges such as New, 4K and products; the chapters strip; the ⋮ menu;
+   the chips and Filters bar above the results.
    The length badge on the thumbnail stays. */
 html.ytd-search-lean ytd-search ytd-video-renderer .text-wrapper ytd-badge-supported-renderer,
 html.ytd-search-lean ytd-search ytd-video-renderer .text-wrapper #badges,
 html.ytd-search-lean ytd-search ytd-video-renderer #expandable-metadata,
-html.ytd-search-lean ytd-search ytd-video-renderer #menu {
+html.ytd-search-lean ytd-search ytd-video-renderer #menu,
+html.ytd-search-lean ytd-search ytd-search-header-renderer {
   display: none !important;
 }
 
@@ -293,29 +295,122 @@ html.ytd-nf-active.ytd-nf-more [ytd-nf-source] ytd-continuation-item-renderer {
 }
 
 #ytd-nf {
-  --nf-w: 260px; /* tile width */
-  --nf-grow: 500px; /* grown tile width */
-  padding: 8px 0 40px;
+  --nf-w: 260px; /* wide tile width */
+  --nf-screen: calc(100vh - 80px); /* first-screen height; rows.js sets the real value */
+  --nf-hero-h: calc(var(--nf-screen) * 0.58); /* main video height; rows.js sets it */
+  --nf-tall-h: calc(var(--nf-screen) - var(--nf-hero-h) - 52px); /* portrait tile height */
+  padding: 0 0 40px;
   color: #0f0f0f;
   font-family: "Roboto", "Arial", sans-serif;
 }
 html[dark] #ytd-nf { color: #f1f1f1; }
 
+/* ---- Main video: dark stage, text on the left, picture or preview on the right ---- */
+#ytd-nf .ytd-nf-hero {
+  position: relative;
+  height: var(--nf-hero-h);
+  margin: 0 0 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0f0f0f;
+  color: #fff;
+  cursor: pointer;
+  isolation: isolate;
+}
+#ytd-nf .ytd-nf-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+#ytd-nf .ytd-nf-hero-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(40px) brightness(0.45) saturate(1.2);
+  transform: scale(1.2);
+}
+#ytd-nf .ytd-nf-hero-media {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  max-width: calc(100% - 340px);
+}
+#ytd-nf .ytd-nf-hero-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The picture fades into the dark stage on its left edge, Netflix style. */
+#ytd-nf .ytd-nf-hero-media::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(to right, rgba(15, 15, 15, 0.9), transparent);
+  pointer-events: none;
+}
+#ytd-nf .ytd-nf-hero-info {
+  position: absolute;
+  left: 32px;
+  bottom: 28px;
+  width: 340px;
+  max-width: calc(100% - 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#ytd-nf .ytd-nf-hero-title {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#ytd-nf .ytd-nf-hero-chan { font-size: 15px; font-weight: 500; }
+#ytd-nf .ytd-nf-hero-meta { font-size: 14px; opacity: 0.8; }
+#ytd-nf .ytd-nf-hero-desc {
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#ytd-nf .ytd-nf-hero-meta:empty,
+#ytd-nf .ytd-nf-hero-desc:empty { display: none; }
+#ytd-nf .ytd-nf-hero-play {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f0f0f;
+  font: 600 15px "Roboto", "Arial", sans-serif;
+  cursor: pointer;
+}
+#ytd-nf .ytd-nf-hero-play:hover { background: rgba(255, 255, 255, 0.8); }
+
+/* ---- Rows ---- */
 #ytd-nf .ytd-nf-row { margin: 0 0 8px; }
 #ytd-nf .ytd-nf-row-name {
-  margin: 0 0 8px 4px;
+  margin: 0 0 6px 4px;
   font-size: 20px;
   font-weight: 600;
 }
 #ytd-nf .ytd-nf-wrap { position: relative; }
 
-/* One row scrolls sideways. Its height is fixed to the grown tile, so rows
-   below never jump when a tile grows. */
+/* One row scrolls sideways. */
 #ytd-nf .ytd-nf-strip {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  height: calc(var(--nf-grow) * 9 / 16 + 112px);
   padding: 4px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -336,31 +431,29 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   font-size: 34px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity 0.2s;
 }
 #ytd-nf .ytd-nf-prev { left: -36px; }
 #ytd-nf .ytd-nf-next { right: -36px; }
 #ytd-nf .ytd-nf-wrap:hover .ytd-nf-arrow { opacity: 0.7; }
 #ytd-nf .ytd-nf-arrow:hover { opacity: 1 !important; }
 
-/* Tiles. Width changes on grow, so neighbours slide aside in place. */
+/* Wide tiles */
 #ytd-nf .ytd-nf-tile {
+  position: relative;
   flex: none;
   width: var(--nf-w);
   border-radius: 12px;
   outline: none;
   cursor: pointer;
-  transition: width 0.38s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-#ytd-nf .ytd-nf-tile.ytd-nf-grown { width: var(--nf-grow); }
-#ytd-nf .ytd-nf-tile:focus-visible .ytd-nf-thumb { box-shadow: 0 0 0 3px #3ea6ff; }
-
 #ytd-nf .ytd-nf-thumb {
   position: relative;
   aspect-ratio: 16 / 9;
   border-radius: 12px;
   overflow: hidden;
   background: rgba(128, 128, 128, 0.2);
+  transition: box-shadow 0.2s;
 }
 #ytd-nf .ytd-nf-thumb img {
   display: block;
@@ -368,6 +461,10 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   height: 100%;
   object-fit: cover;
 }
+/* The tile shown in the main video, and keyboard focus */
+#ytd-nf .ytd-nf-current .ytd-nf-thumb,
+#ytd-nf .ytd-nf-tile:focus-visible .ytd-nf-thumb { box-shadow: 0 0 0 3px #3ea6ff; }
+
 #ytd-nf .ytd-nf-len {
   position: absolute;
   right: 6px;
@@ -380,7 +477,8 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   font-weight: 500;
 }
 #ytd-nf .ytd-nf-len:empty { display: none; }
-#ytd-nf .ytd-nf-playing .ytd-nf-len { display: none; } /* the preview shows its own time */
+#ytd-nf .ytd-nf-hero .ytd-nf-len { right: 12px; bottom: 12px; font-size: 13px; }
+#ytd-nf .ytd-nf-hero.ytd-nf-playing .ytd-nf-len { display: none; } /* the preview shows its own time */
 
 #ytd-nf .ytd-nf-title {
   margin: 8px 2px 0;
@@ -392,9 +490,7 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-#ytd-nf .ytd-nf-chan,
-#ytd-nf .ytd-nf-meta,
-#ytd-nf .ytd-nf-desc {
+#ytd-nf .ytd-nf-chan {
   margin: 2px 2px 0;
   font-size: 13px;
   opacity: 0.7;
@@ -402,12 +498,28 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Length, age, views and the description line show only on the grown tile. */
-#ytd-nf .ytd-nf-meta,
-#ytd-nf .ytd-nf-desc { display: none; }
-#ytd-nf .ytd-nf-grown .ytd-nf-title { font-size: 16px; }
-#ytd-nf .ytd-nf-grown .ytd-nf-meta,
-#ytd-nf .ytd-nf-grown .ytd-nf-desc { display: block; }
+
+/* First row: tall portrait tiles, like posters. The picture is cropped to its
+   centre and the title sits on it, so the row fits under the main video. */
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-tile {
+  width: calc(var(--nf-tall-h) * 2 / 3);
+}
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-thumb {
+  aspect-ratio: auto;
+  height: var(--nf-tall-h);
+}
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-text {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 40px 10px 10px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  color: #fff;
+  pointer-events: none;
+}
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-title { margin: 0; font-size: 13px; }
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-chan { font-size: 12px; }
+#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-len { top: 6px; bottom: auto; }
 
 #ytd-nf .ytd-nf-end {
   padding: 24px 4px;
@@ -416,8 +528,12 @@ html[dark] #ytd-nf { color: #f1f1f1; }
 }
 #ytd-nf .ytd-nf-end:empty { display: none; }
 
-/* YouTube's own preview box, moved onto the grown tile's picture.
-   rows.js sets the four --nf-pv-* values from the picture's position. */
+/* YouTube's own preview, moved onto the main video's picture.
+   rows.js sets the four --nf-pv-* values from the picture's position.
+   YouTube pins the preview to the hovered tile with CSS anchor positioning,
+   and Chrome hides an anchored box whose anchor is hidden. YouTube's list is
+   hidden, so without position-visibility the video plays sound but no picture. */
+html.ytd-nf-previewing ytd-video-preview-loader * { position-visibility: always !important; }
 html.ytd-nf-previewing ytd-video-preview {
   position: fixed !important;
   left: var(--nf-pv-x) !important;
@@ -428,9 +544,9 @@ html.ytd-nf-previewing ytd-video-preview {
   --ytd-video-preview-height: var(--nf-pv-h) !important;
   margin: 0 !important;
   transform: none !important;
-  visibility: visible !important; /* YouTube's list is hidden; its preview must not be */
+  visibility: visible !important;
   z-index: 1000 !important; /* under the top bar */
-  border-radius: 12px;
   overflow: hidden;
-  pointer-events: none !important; /* clicks still reach our tile */
+  border-radius: 0 16px 16px 0; /* matches the main video's right corners */
+  pointer-events: none !important; /* clicks still reach the main video */
 }

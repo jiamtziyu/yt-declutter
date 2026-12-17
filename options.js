@@ -35,5 +35,5 @@ const OPTIONS = [
   { key: "rowsSound", cls: null, label: "Rows: play the preview with sound", on: true },
 
   // Search results
-  { key: "searchLean", cls: "ytd-search-lean", label: "Search: hide badges, chapters strip and ⋮ menu", on: true },
+  { key: "searchLean", cls: "ytd-search-lean", label: "Search: hide chips bar, badges, chapters strip and ⋮ menu", on: true },
 ];

@@ -1,15 +1,19 @@
 // Netflix-style rows on Home, Search, Subscriptions and a channel's Videos tab.
 // YouTube's own list stays on the page, hidden off-screen, so it keeps loading
-// results and keeps its own hover preview. We read its tiles and draw rows.
-// Rest the mouse on a tile: it grows in place and plays YouTube's preview.
+// results and keeps its own hover preview. We read its tiles and draw:
+//   - a big main video at the top that plays YouTube's preview on its own,
+//   - a first row of tall (portrait) tiles that shares the first screen with it,
+//   - more rows of wide tiles below.
+// Rest the mouse on any tile: the main video changes to it and plays it.
 // Uses `settings` from content.js. content.js calls syncRows().
 
 const NF_PER_ROW = 8; // tiles per row on Home, Search and Channel
 const NF_HOME_MAX = 30; // Home stops after this many videos
 const NF_TICK_MS = 700; // how often to look for new tiles
-const NF_GROW_MS = 600; // rest this long on a tile before it grows
-const NF_GROW_ANIM_MS = 380; // grow animation; the preview starts after it
+const NF_FOCUS_MS = 450; // rest this long on a tile before the main video changes to it
+const NF_PREVIEW_TRIES = 2; // YouTube's first preview after a page load sometimes fails
 const NF_PREVIEW_CHECK_MS = 6000; // give up on a preview that never plays (the first one can be slow)
+const NF_HERO_SHARE = 0.58; // the main video's share of the first screen; the portrait row gets the rest
 const NF_MORE_PX = 700; // load more when the last row is this close to the screen bottom
 
 let nf = null; // state while mounted, otherwise null
@@ -156,6 +160,18 @@ function nfEl(tag, cls, text) {
   return el;
 }
 
+function nfImg(id) {
+  const img = new Image();
+  img.alt = "";
+  img.decoding = "async";
+  img.src = `https://i.ytimg.com/vi/${id}/hq720.jpg`;
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  };
+  return img;
+}
+
 function nfRow(key, name) {
   let row = nf.rows.get(key);
   if (row) return row;
@@ -170,7 +186,6 @@ function nfRow(key, name) {
   next.setAttribute("aria-label", "Scroll right");
   prev.addEventListener("click", () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: "smooth" }));
   next.addEventListener("click", () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: "smooth" }));
-  strip.addEventListener("scroll", nfFollowPreview, { passive: true });
   wrap.append(prev, strip, next);
   el.append(wrap);
   // Keep rows in key order (Subscriptions can add "Today" after "Older" has started).
@@ -186,24 +201,20 @@ function nfTile(item) {
   const el = nfEl("div", "ytd-nf-tile");
   el.tabIndex = 0;
   const thumb = nfEl("div", "ytd-nf-thumb");
-  const img = new Image();
-  img.alt = "";
+  const img = nfImg(item.id);
   img.loading = "lazy";
-  img.decoding = "async";
-  img.src = `https://i.ytimg.com/vi/${item.id}/hq720.jpg`;
-  img.onerror = () => {
-    img.onerror = null;
-    img.src = `https://i.ytimg.com/vi/${item.id}/mqdefault.jpg`;
-  };
   thumb.append(img, nfEl("span", "ytd-nf-len"));
-  const title = nfEl("div", "ytd-nf-title");
-  const chan = nfEl("div", "ytd-nf-chan");
-  const meta = nfEl("div", "ytd-nf-meta"); // length · age · views, shown when grown
-  const desc = nfEl("div", "ytd-nf-desc"); // first line of the description, shown when grown
-  el.append(thumb, title, chan, meta, desc);
+  // The title shows under wide tiles, and over the picture on tall tiles.
+  const text = nfEl("div", "ytd-nf-text");
+  text.append(nfEl("div", "ytd-nf-title"), nfEl("div", "ytd-nf-chan"));
+  el.append(thumb, text);
 
-  el.addEventListener("mouseenter", () => nfArm(item));
-  el.addEventListener("mouseleave", () => nfShrink(item));
+  el.addEventListener("mouseenter", () => {
+    clearTimeout(nf.focusTimer);
+    nf.focusTimer = setTimeout(() => nfSetHero(item), NF_FOCUS_MS);
+  });
+  el.addEventListener("mouseleave", () => clearTimeout(nf.focusTimer));
+  el.addEventListener("focus", () => nfSetHero(item));
   el.addEventListener("click", () => nfOpen(item));
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter") nfOpen(item);
@@ -213,70 +224,83 @@ function nfTile(item) {
   return el;
 }
 
-// Put the latest text into a tile.
+function nfSetText(root, sel, text) {
+  const n = root.querySelector(sel);
+  if (n && n.textContent !== text) n.textContent = text;
+}
+
+// Put the latest text into a tile, and into the main video if it shows this item.
 function nfFill(item) {
-  const el = item.el;
-  if (!el) return;
-  const set = (sel, text) => {
-    const n = el.querySelector(sel);
-    if (n.textContent !== text) n.textContent = text;
-  };
-  set(".ytd-nf-len", item.duration || "");
-  set(".ytd-nf-title", item.title || "");
-  set(".ytd-nf-chan", item.channel || "");
-  set(".ytd-nf-meta", [item.duration, item.age, item.views].filter(Boolean).join(" · "));
-  set(".ytd-nf-desc", (item.desc || "").split(/\n/)[0]);
+  if (item.el) {
+    nfSetText(item.el, ".ytd-nf-len", item.duration || "");
+    nfSetText(item.el, ".ytd-nf-title", item.title || "");
+    nfSetText(item.el, ".ytd-nf-chan", item.channel || "");
+  }
+  if (nf.hero === item) nfFillHero();
 }
 
 function nfRender() {
   const page = NF_PAGES[nf.kind];
   nf.items.forEach((item, i) => {
     if (!item.el) {
-      const { key, name } = page.byDay ? nfDayRow(item.age) : { key: Math.floor(i / NF_PER_ROW), name: page.rowName(Math.floor(i / NF_PER_ROW)) };
+      const { key, name } = page.byDay
+        ? nfDayRow(item.age)
+        : { key: Math.floor(i / NF_PER_ROW), name: page.rowName(Math.floor(i / NF_PER_ROW)) };
       nfRow(key, name).strip.append(nfTile(item));
     } else {
       nfFill(item);
     }
   });
+  if (!nf.hero && nf.items[0]) nfSetHero(nf.items[0]);
   nf.endEl.textContent = nf.capped ? "That's today's feed." : "";
 }
 
-/* ---------- Grow and preview ---------- */
+/* ---------- The main video ---------- */
 
-const NF_ENTER = ["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"];
-const NF_LEAVE = ["pointerout", "pointerleave", "mouseout", "mouseleave"];
-
-function nfFire(el, types) {
-  const r = el.getBoundingClientRect();
-  const opts = { bubbles: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-  for (const t of types) el.dispatchEvent(new (t.startsWith("pointer") ? PointerEvent : MouseEvent)(t, opts));
+function nfMakeHero() {
+  const hero = nfEl("div", "ytd-nf-hero");
+  const bg = nfEl("div", "ytd-nf-hero-bg"); // blurred copy of the picture, edge to edge
+  const media = nfEl("div", "ytd-nf-hero-media"); // the 16:9 picture; the preview plays over it
+  media.append(nfEl("span", "ytd-nf-len"));
+  const info = nfEl("div", "ytd-nf-hero-info");
+  info.append(
+    nfEl("div", "ytd-nf-hero-title"),
+    nfEl("div", "ytd-nf-hero-chan"),
+    nfEl("div", "ytd-nf-hero-meta"),
+    nfEl("div", "ytd-nf-hero-desc")
+  );
+  const play = nfEl("button", "ytd-nf-hero-play", "▶  Play");
+  play.type = "button";
+  info.append(play);
+  hero.append(bg, media, info);
+  hero.addEventListener("click", () => nf.hero && nfOpen(nf.hero));
+  return hero;
 }
 
-function nfArm(item) {
-  clearTimeout(nf.growTimer);
-  nf.growTimer = setTimeout(() => nfGrow(item), NF_GROW_MS);
-}
-
-function nfGrow(item) {
-  if (!nf || nf.grown === item) return;
-  if (nf.grown) nfShrink(nf.grown);
-  nf.grown = item;
-  item.el.classList.add("ytd-nf-grown");
-  // Keep the grown tile fully inside its row.
-  setTimeout(() => {
-    if (nf?.grown !== item) return;
-    item.el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-  }, NF_GROW_ANIM_MS);
-  setTimeout(() => nf?.grown === item && nfStartPreview(item), NF_GROW_ANIM_MS + 120);
-  nfFetchDesc(item);
-}
-
-function nfShrink(item) {
-  clearTimeout(nf?.growTimer);
-  if (!nf || nf.grown !== item) return;
+function nfSetHero(item) {
+  if (!nf || nf.hero === item) return;
   nfStopPreview();
-  item.el.classList.remove("ytd-nf-grown");
-  nf.grown = null;
+  nf.hero = item;
+  nf.tries = 0;
+  for (const it of nf.items) it.el?.classList.toggle("ytd-nf-current", it === item);
+  for (const sel of [".ytd-nf-hero-bg", ".ytd-nf-hero-media"]) {
+    const box = nf.heroEl.querySelector(sel);
+    box.querySelector("img")?.remove();
+    box.prepend(nfImg(item.id));
+  }
+  nfFillHero();
+  nfFetchDesc(item);
+  if (nfHeroInView()) nfStartPreview(item);
+}
+
+function nfFillHero() {
+  const it = nf.hero;
+  const h = nf.heroEl;
+  nfSetText(h, ".ytd-nf-hero-title", it.title || "");
+  nfSetText(h, ".ytd-nf-hero-chan", it.channel || "");
+  nfSetText(h, ".ytd-nf-hero-meta", [it.duration, it.age, it.views].filter(Boolean).join(" · "));
+  nfSetText(h, ".ytd-nf-hero-desc", it.desc || "");
+  nfSetText(h, ".ytd-nf-len", it.duration || "");
 }
 
 // Search tiles carry a description line; other pages need it from the watch page.
@@ -293,10 +317,34 @@ async function nfFetchDesc(item) {
   }
 }
 
-function nfPlaceThumbVars() {
-  const thumb = nf?.grown?.el.querySelector(".ytd-nf-thumb");
-  if (!thumb) return;
-  const r = thumb.getBoundingClientRect();
+function nfHeroInView() {
+  const r = nf.heroEl.querySelector(".ytd-nf-hero-media").getBoundingClientRect();
+  return r.width > 0 && r.bottom > r.height / 2 && r.top < innerHeight - r.height / 2;
+}
+
+// The first screen holds the main video and the portrait row, nothing cut off.
+function nfFitScreen() {
+  const top = nf.box.getBoundingClientRect().top + scrollY;
+  const h = Math.max(420, innerHeight - top - 12);
+  nf.box.style.setProperty("--nf-screen", `${h}px`);
+  nf.box.style.setProperty("--nf-hero-h", `${Math.round(h * NF_HERO_SHARE)}px`);
+}
+
+/* ---------- Preview ---------- */
+
+const NF_ENTER = ["pointerover", "pointerenter", "mouseover", "mouseenter", "pointermove", "mousemove"];
+const NF_LEAVE = ["pointerout", "pointerleave", "mouseout", "mouseleave"];
+
+function nfFire(el, types) {
+  const r = el.getBoundingClientRect();
+  const opts = { bubbles: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  for (const t of types) el.dispatchEvent(new (t.startsWith("pointer") ? PointerEvent : MouseEvent)(t, opts));
+}
+
+// YouTube's preview box is pinned to the screen. Keep it on the main video's picture.
+function nfPlacePreview() {
+  const r = nf?.heroEl.querySelector(".ytd-nf-hero-media").getBoundingClientRect();
+  if (!r) return;
   const root = document.documentElement;
   root.style.setProperty("--nf-pv-x", `${r.left}px`);
   root.style.setProperty("--nf-pv-y", `${r.top}px`);
@@ -304,17 +352,13 @@ function nfPlaceThumbVars() {
   root.style.setProperty("--nf-pv-h", `${r.height}px`);
 }
 
-// The preview box is pinned to the screen. Move it with the tile on scroll.
-function nfFollowPreview() {
-  if (nf?.previewing) nfPlaceThumbVars();
-}
-
 function nfStartPreview(item) {
-  const thumb = item.tile?.querySelector("ytd-thumbnail, yt-thumbnail-view-model, a[href^='/watch']");
+  const thumb = item.tile?.isConnected && item.tile.querySelector("ytd-thumbnail, yt-thumbnail-view-model, a[href^='/watch']");
   if (!thumb) return;
-  nfPlaceThumbVars();
+  nfPlacePreview();
   document.documentElement.classList.add("ytd-nf-previewing");
   nf.previewing = { item, thumb };
+  nf.tries++;
   nfFire(thumb, NF_ENTER);
 
   // Wait for YouTube's preview, then turn its sound on.
@@ -325,7 +369,7 @@ function nfStartPreview(item) {
     const v = document.querySelector("ytd-video-preview video");
     if (v && !v.paused && v.currentTime > 0) {
       clearInterval(nf.checkTimer);
-      item.el.classList.add("ytd-nf-playing");
+      nf.heroEl.classList.add("ytd-nf-playing");
       if (settings.rowsSound && v.muted) {
         v.muted = false; // Chrome may refuse until you have clicked on the page once
         if (v.paused) {
@@ -336,8 +380,8 @@ function nfStartPreview(item) {
       return;
     }
     if (Date.now() - t0 > NF_PREVIEW_CHECK_MS) {
-      clearInterval(nf.checkTimer);
-      nfStopPreview(); // no preview: the tile stays grown, with its picture
+      nfStopPreview(); // no preview: the main video keeps its picture
+      if (nf.tries < NF_PREVIEW_TRIES && nf.hero === item && nfHeroInView()) setTimeout(() => nf?.hero === item && nfStartPreview(item), 300);
     }
   }, 150);
 }
@@ -347,10 +391,30 @@ function nfStopPreview() {
   clearInterval(nf.checkTimer);
   if (nf.previewing) {
     nfFire(nf.previewing.thumb, NF_LEAVE);
-    nf.previewing.item.el.classList.remove("ytd-nf-playing");
     nf.previewing = null;
   }
+  nf.heroEl.classList.remove("ytd-nf-playing");
   document.documentElement.classList.remove("ytd-nf-previewing");
+}
+
+// Play while the main video is on screen; stop when you scroll away from it.
+function nfOnScroll() {
+  if (!nf) return;
+  nfMaybeLoad();
+  const seen = nfHeroInView();
+  if (nf.previewing) {
+    if (seen) nfPlacePreview();
+    else nfStopPreview();
+  } else if (seen && nf.hero && nf.tries < NF_PREVIEW_TRIES) {
+    nf.tries = 0;
+    nfStartPreview(nf.hero);
+  }
+}
+
+function nfOnResize() {
+  if (!nf) return;
+  nfFitScreen();
+  nfPlacePreview();
 }
 
 function nfOpen(item) {
@@ -377,7 +441,10 @@ function nfTick() {
   if (!nf.box.isConnected) nfPlaceBox();
   nfCollect();
   nfRender();
+  nfFitScreen();
   nfMaybeLoad();
+  // Play the main video on its own once it is laid out and on screen.
+  if (nf.hero && !nf.previewing && nf.tries === 0 && nfHeroInView()) nfStartPreview(nf.hero);
 }
 
 /* ---------- Mount and unmount ---------- */
@@ -393,29 +460,26 @@ function nfMount(kind) {
   box.id = "ytd-nf";
   box.dataset.page = kind;
   const endEl = nfEl("div", "ytd-nf-end");
-  box.append(endEl);
+  const heroEl = nfMakeHero();
+  box.append(heroEl, endEl);
   nf = {
-    kind, key: location.pathname + location.search, box, endEl,
+    kind, key: location.pathname + location.search, box, heroEl, endEl,
     items: [], byId: new Map(), rows: new Map(), src: null, capped: false,
-    grown: null, growTimer: 0, previewing: null, checkTimer: 0,
+    hero: null, focusTimer: 0, previewing: null, checkTimer: 0, tries: 0,
     timer: setInterval(nfTick, NF_TICK_MS),
   };
   document.documentElement.classList.add("ytd-nf-active");
-  window.addEventListener("scroll", nfFollowPreview, { passive: true });
-  window.addEventListener("scroll", nfMaybeLoadOnScroll, { passive: true });
+  window.addEventListener("scroll", nfOnScroll, { passive: true });
+  window.addEventListener("resize", nfOnResize, { passive: true });
   nfTick();
-}
-
-function nfMaybeLoadOnScroll() {
-  if (nf) nfMaybeLoad();
 }
 
 function nfUnmount() {
   nfStopPreview();
   clearInterval(nf.timer);
-  clearTimeout(nf.growTimer);
-  window.removeEventListener("scroll", nfFollowPreview);
-  window.removeEventListener("scroll", nfMaybeLoadOnScroll);
+  clearTimeout(nf.focusTimer);
+  window.removeEventListener("scroll", nfOnScroll);
+  window.removeEventListener("resize", nfOnResize);
   nf.src?.removeAttribute("ytd-nf-source");
   nf.box.remove();
   nf = null;
