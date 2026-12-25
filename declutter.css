@@ -32,6 +32,28 @@ html.ytd-no-sidebar ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
   display: none !important;
 }
 
+/* In-player Shopping links, including the older featured-product badge
+   and the newer shopping shelf that appears during playback. */
+html.ytd-watch-no-products #movie_player :is(
+  .ytp-featured-product,
+  .ytp-merchandise,
+  .ytp-timely-shelf-overlay,
+  .ytp-suggested-action-badge-expanded,
+  yt-shopping-timely-shelf-content-view-model,
+  .ytShoppingTimelyShelfContentViewModelHost,
+  [aria-label="View products" i],
+  [aria-label="Shop products" i],
+  a[href^="/shopping"],
+  a[href^="https://www.youtube.com/shopping"]
+),
+html.ytd-watch-no-products #movie_player .ytp-suggested-action:has(
+  .ytp-suggested-action-badge-expanded,
+  [aria-label="View products" i],
+  [aria-label="Shop products" i]
+) {
+  display: none !important;
+}
+
 /* End-of-video cards and end screen */
 html.ytd-no-endcards .ytp-ce-element,
 html.ytd-no-endcards .ytp-ce-covering-overlay,
@@ -68,6 +90,78 @@ html.ytd-no-mixes ytd-radio-renderer,
 html.ytd-no-mixes ytd-compact-radio-renderer {
   display: none !important;
 }
+
+/* Keep the original red play mark and its Home link. Crop the wordmark
+   because both the normal and Premium logo are composite SVGs. */
+ytd-masthead ytd-topbar-logo-renderer #logo-icon {
+  display: block !important;
+  width: 29px !important;
+  height: 20px !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  flex: none !important;
+}
+ytd-masthead ytd-topbar-logo-renderer > a#logo {
+  display: flex !important;
+  align-items: center;
+  padding: 0 15px !important;
+  min-height: 40px;
+}
+ytd-masthead ytd-topbar-logo-renderer #logo-icon svg {
+  width: auto !important;
+  height: 20px !important;
+  max-width: none !important;
+  display: block !important;
+}
+ytd-masthead ytd-topbar-logo-renderer #country-code {
+  display: none !important;
+}
+
+/* Preserve the native account button and its event handlers in the masthead.
+   Our visible button is attached to the viewport and sits on the same axis
+   as the sidebar navigation icons. */
+.ytd-nf-profile-source {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: auto !important;
+  right: auto !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transform: translate(var(--nf-profile-shift-x, 0px), var(--nf-profile-shift-y, 0px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#ytd-profile-proxy {
+  position: fixed;
+  left: 16px;
+  bottom: 0;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--yt-spec-base-background, #0f0f0f);
+  color: inherit;
+  cursor: pointer;
+  z-index: 2040;
+  display: grid;
+  place-items: center;
+}
+#ytd-profile-proxy img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#ytd-profile-proxy:hover { background: var(--yt-spec-badge-chip-background, #303030); }
+#ytd-profile-proxy:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 /* ---- Calm Home: keep the feed, lower the volume ---- */
 
@@ -134,14 +228,13 @@ html.ytd-watch-no-actions ytd-watch-metadata #actions ytd-menu-renderer > yt-but
   display: none !important;
 }
 
-/* Below the video: keep the title row and the channel row, hide the rest.
-   watch.js adds a chapter list (#ytd-wp-chapters) when the video has chapters. */
-html.ytd-watch-only-chapters ytd-watch-flexy #below > *:not(:has(ytd-watch-metadata)):not(#ytd-wp-chapters),
-html.ytd-watch-only-chapters ytd-watch-flexy ytd-watch-metadata #middle-row,
-html.ytd-watch-only-chapters ytd-watch-flexy ytd-watch-metadata #bottom-row,
-html.ytd-watch-only-chapters ytd-watch-flexy #below ytd-comments#comments,
-html.ytd-watch-only-chapters ytd-watch-flexy #below ytd-watch-metadata ~ *:not(#ytd-wp-chapters),
-html.ytd-watch-only-chapters ytd-watch-flexy #below #clarify-box {
+/* Keep metadata, chapters and comments below the video. */
+html.ytd-watch-simplify ytd-watch-flexy #below > *:not(:has(ytd-watch-metadata)):not(#ytd-wp-chapters):not(ytd-comments#comments):not(:has(ytd-comments#comments)),
+html.ytd-watch-simplify ytd-watch-flexy ytd-watch-metadata #middle-row,
+html.ytd-watch-simplify ytd-watch-flexy ytd-watch-metadata #bottom-row #description-inline-expander ~ *,
+html.ytd-watch-simplify ytd-watch-metadata #bottom-row #description-extras,
+html.ytd-watch-simplify ytd-watch-flexy #below ytd-watch-metadata ~ *:not(#ytd-wp-chapters):not(ytd-comments#comments):not(:has(ytd-comments#comments)),
+html.ytd-watch-simplify ytd-watch-flexy #below #clarify-box {
   display: none !important;
 }
 
@@ -162,14 +255,17 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
 }
 #ytd-wp-chapters ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 2px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+#ytd-wp-chapters li { min-width: 0; }
 #ytd-wp-chapters button {
   display: flex;
+  box-sizing: border-box;
+  min-width: 0;
   gap: 10px;
   width: 100%;
   padding: 6px 8px;
@@ -193,6 +289,7 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
   font-variant-numeric: tabular-nums;
 }
 #ytd-wp-chapters .ytd-wp-title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -203,61 +300,46 @@ html[dark] #ytd-wp-chapters li.ytd-wp-now button { background: rgba(255, 255, 25
 }
 
 /* ---- Ambient glow behind the video (ambient.js sets the corner colors) ---- */
-/* The player box becomes its own layer, so the glow sits behind the video
-   but in front of the page. */
-.ytd-amb-host {
-  position: relative;
-  isolation: isolate;
-  overflow: visible !important;
-}
-/* The glow is a panel the size of the player. Each side is a band colored
-   with 8 colors read along that edge of the video, so light above a red
-   object at the top centre is red. A blur spreads the panel past the player's
-   edges: a blurred rectangle fades on a soft S-curve, and its rounded outline
-   follows the player like a squircle. --amb-reach sets the width.
-   The --amb-top/bottom/left/right values are gradient stops from ambient.js. */
+/* A viewport overlay escapes the player's clipping containers. Its central
+   cutout leaves the video and controls untouched. */
 #ytd-ambient {
-  --amb-reach: 22px;
-  position: absolute;
-  inset: -6px;
-  z-index: -1;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   pointer-events: none;
-  opacity: 0.85;
-  filter: blur(var(--amb-reach));
-  transition: opacity 0.4s;
+  clip-path: var(--amb-clip, inset(100%));
+  opacity: 0;
+}
+#ytd-ambient.ytd-amb-ready:not(.ytd-amb-off):not(.ytd-amb-outside) {
+  opacity: var(--amb-opacity, .85);
+}
+#ytd-ambient::before {
+  content: "";
+  position: absolute;
+  top: var(--amb-box-top);
+  left: var(--amb-box-left);
+  width: var(--amb-width);
+  height: var(--amb-height);
+  filter: blur(var(--amb-reach, 8px));
   background:
     linear-gradient(to bottom, var(--amb-left, #000 0%, #000 100%)) left / 30% 100% no-repeat,
     linear-gradient(to bottom, var(--amb-right, #000 0%, #000 100%)) right / 30% 100% no-repeat,
     linear-gradient(to right, var(--amb-top, #000 0%, #000 100%)) top / 100% 50% no-repeat,
     linear-gradient(to right, var(--amb-bottom, #000 0%, #000 100%)) bottom / 100% 50% no-repeat;
 }
-/* YouTube's own Ambient mode (dark theme) blurs the whole frame. Ours replaces it. */
-html.ytd-ambient-on ytd-watch-flexy #cinematics,
-html.ytd-ambient-on ytd-watch-flexy #cinematics-container,
-html.ytd-ambient-on ytd-watch-flexy #cinematics-full-bleed-container {
+/* Keep the native fallback available until our first successful sample. */
+html.ytd-ambient-ready ytd-watch-flexy #cinematics,
+html.ytd-ambient-ready ytd-watch-flexy #cinematics-container,
+html.ytd-ambient-ready ytd-watch-flexy #cinematics-full-bleed-container {
   display: none !important;
 }
-#ytd-ambient.ytd-amb-off {
-  opacity: 0;
-}
 
-/* Dark theme watch page: the top bar is see-through, and so is the search
-   button, but the text field is solid. Make the field see-through too, like
-   frosted glass, so the glow passes evenly behind the whole search bar. */
-html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead .ytSearchboxComponentInputBox,
-html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead ytd-searchbox #container {
-  background: rgba(15, 15, 15, 0.35) !important;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-
-/* Dark theme watch page: YouTube fills the top bar once you scroll. Keep it
-   see-through, matching the search field, so the glow still shows behind it. */
+/* Keep the watch-page masthead neutral even when the glow reaches it. */
+html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead,
 html[dark].ytd-ambient-on:has(ytd-watch-flexy:not([hidden])) ytd-masthead #background {
-  background: rgba(15, 15, 15, 0.35) !important;
+  background: #0f0f0f !important;
   opacity: 1 !important;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  backdrop-filter: none !important;
 }
 
 /* ---- Search results (checked on the live page) ---- */
@@ -273,6 +355,54 @@ html.ytd-search-lean ytd-search ytd-search-header-renderer {
 }
 
 /* ---- Netflix-style rows (rows.js) on Home, Search, Subscriptions, Channel ---- */
+
+/* YouTube's independent frosted-glass overlay still paints a 112px
+   chip-bar background after the native chip bar has been hidden. Remove the
+   overlay itself on custom feed pages and let the masthead paint its own bar. */
+html.ytd-nf-active ytd-app #frosted-glass,
+html.ytd-calm-chips:has(ytd-browse[page-subtype="home"]:not([hidden]))
+  ytd-app #frosted-glass.with-chipbar {
+  display: none !important;
+  height: 0 !important;
+  backdrop-filter: none !important;
+}
+html.ytd-nf-active ytd-app #masthead-container,
+html.ytd-nf-active ytd-app ytd-masthead {
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+}
+html.ytd-nf-active ytd-masthead #background {
+  height: 56px !important;
+}
+html.ytd-nf-active ytd-masthead,
+html.ytd-nf-active ytd-masthead #background {
+  background: var(--yt-spec-base-background, #0f0f0f) !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+}
+
+/* Reserve no height for native filters above our custom Home and Search feeds. */
+html.ytd-nf-active ytd-browse[page-subtype="home"] {
+  --ytd-rich-grid-chip-bar-height: 0px;
+  --ytd-feed-filter-chip-bar-height: 0px;
+}
+html.ytd-nf-active ytd-browse[page-subtype="home"] #header:has(ytd-feed-filter-chip-bar-renderer),
+html.ytd-nf-active ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer,
+html.ytd-nf-active ytd-search ytd-two-column-search-results-renderer > #header {
+  display: none !important;
+}
+
+/* Give the custom Search rows the full results area. */
+html.ytd-nf-active ytd-search ytd-two-column-search-results-renderer #secondary {
+  display: none !important;
+}
+html.ytd-nf-active ytd-search ytd-two-column-search-results-renderer #primary {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
 
 /* YouTube's own list stays on the page so it keeps loading and keeps its
    hover preview, but it sits off-screen and invisible. */
@@ -294,48 +424,47 @@ html.ytd-nf-active.ytd-nf-more [ytd-nf-source] ytd-continuation-item-renderer {
   height: 20px !important;
 }
 
+/* The JavaScript selection controller sets --nf-squircle-ease to sampled
+   progress from the same unit squircle used for scroll animation. */
+html.ytd-nf-active { overflow-anchor: none; }
 #ytd-nf {
-  --nf-w: 260px; /* wide tile width */
+  --nf-card-h: clamp(100px, 31vh, 320px);
+  --nf-card-inset: clamp(8px, 1.4vw, 16px);
+  --nf-detail-title-size: 21px;
+  --nf-detail-meta-size: 14px;
+  --nf-detail-desc-size: 15px;
+  --nf-detail-title-h: calc(var(--nf-detail-title-size) * 2.4);
+  --nf-detail-meta-h: calc(var(--nf-detail-meta-size) * 1.3);
+  --nf-detail-desc-h: calc(var(--nf-detail-desc-size) * 4.2);
+  --nf-details-height: calc(var(--nf-detail-title-h) + var(--nf-detail-meta-h) + var(--nf-detail-desc-h) + 10px);
   --nf-screen: calc(100vh - 80px); /* first-screen height; rows.js sets the real value */
   --nf-hero-h: calc(var(--nf-screen) * 0.58); /* main video height; rows.js sets it */
-  --nf-tall-h: calc(var(--nf-screen) - var(--nf-hero-h) - 52px); /* portrait tile height */
-  padding: 0 0 40px;
+  padding: 0 0 max(40vh, calc(100vh - var(--nf-card-h) - 240px));
   color: #0f0f0f;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   font-family: "Roboto", "Arial", sans-serif;
 }
 html[dark] #ytd-nf { color: #f1f1f1; }
 
-/* ---- Main video: dark stage, text on the left, picture or preview on the right ---- */
+/* Full-width thumbnail banner */
 #ytd-nf .ytd-nf-hero {
+  --nf-hero-inset: clamp(24px, min(4vw, 7vh), 48px);
   position: relative;
   height: var(--nf-hero-h);
   margin: 0 0 12px;
-  border-radius: 16px;
+  border-radius: 0;
   overflow: hidden;
   background: #0f0f0f;
   color: #fff;
   cursor: pointer;
-  isolation: isolate;
-}
-#ytd-nf .ytd-nf-hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-#ytd-nf .ytd-nf-hero-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(40px) brightness(0.45) saturate(1.2);
-  transform: scale(1.2);
+  scroll-margin-top: 72px;
+  outline: none;
 }
 #ytd-nf .ytd-nf-hero-media {
   position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  aspect-ratio: 16 / 9;
-  max-width: calc(100% - 340px);
+  inset: 0;
 }
 #ytd-nf .ytd-nf-hero-media img {
   display: block;
@@ -343,27 +472,27 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   height: 100%;
   object-fit: cover;
 }
-/* The picture fades into the dark stage on its left edge, Netflix style. */
 #ytd-nf .ytd-nf-hero-media::after {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 30%;
-  background: linear-gradient(to right, rgba(15, 15, 15, 0.9), transparent);
+  inset: 0;
+  background: linear-gradient(90deg, #090909ed, #09090940 85%),
+              linear-gradient(0deg, #090909aa, transparent 60%);
   pointer-events: none;
 }
 #ytd-nf .ytd-nf-hero-info {
   position: absolute;
-  left: 32px;
-  bottom: 28px;
-  width: 340px;
-  max-width: calc(100% - 64px);
+  left: var(--nf-hero-inset);
+  bottom: var(--nf-hero-inset);
+  width: min(480px, 65%);
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--nf-hero-inset));
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 #ytd-nf .ytd-nf-hero-title {
-  font-size: 26px;
+  font-size: clamp(24px, 3vw, 40px);
   font-weight: 700;
   line-height: 1.2;
   display: -webkit-box;
@@ -371,25 +500,31 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-#ytd-nf .ytd-nf-hero-chan { font-size: 15px; font-weight: 500; }
-#ytd-nf .ytd-nf-hero-meta { font-size: 14px; opacity: 0.8; }
+#ytd-nf .ytd-nf-hero-chan,
+#ytd-nf .ytd-nf-hero-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ytd-nf .ytd-nf-hero-chan { font-size: 15px; font-weight: 500; line-height: 1.3; }
+#ytd-nf .ytd-nf-hero-meta { font-size: 14px; opacity: 0.8; line-height: 1.3; }
 #ytd-nf .ytd-nf-hero-desc {
   font-size: 14px;
   line-height: 1.4;
+  height: 3lh;
   opacity: 0.8;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-#ytd-nf .ytd-nf-hero-meta:empty,
-#ytd-nf .ytd-nf-hero-desc:empty { display: none; }
+#ytd-nf .ytd-nf-hero-meta:empty { display: none; }
 #ytd-nf .ytd-nf-hero-play {
   align-self: flex-start;
   margin-top: 8px;
   padding: 8px 22px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: #fff;
   color: #0f0f0f;
   font: 600 15px "Roboto", "Arial", sans-serif;
@@ -397,8 +532,70 @@ html[dark] #ytd-nf { color: #f1f1f1; }
 }
 #ytd-nf .ytd-nf-hero-play:hover { background: rgba(255, 255, 255, 0.8); }
 
+#ytd-nf .ytd-nf-hero-controls {
+  position: absolute;
+  right: var(--nf-hero-inset);
+  bottom: var(--nf-hero-inset);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  z-index: 1;
+}
+#ytd-nf .ytd-nf-dots { display: flex; gap: 8px; }
+#ytd-nf .ytd-nf-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff66;
+  cursor: pointer;
+}
+#ytd-nf .ytd-nf-dot[aria-pressed="true"] { background: white; }
+html.ytd-nf-preview-hero #ytd-nf .ytd-nf-hero-info,
+html.ytd-nf-preview-hero #ytd-nf .ytd-nf-hero-controls { z-index: 1001; }
+
+/* Adapt to the actual feed width, including split windows and open sidebars. */
+#ytd-nf.ytd-nf-compact {
+  --nf-detail-title-size: 18px;
+  --nf-detail-meta-size: 13px;
+  --nf-detail-desc-size: 14px;
+}
+#ytd-nf.ytd-nf-narrow {
+  --nf-detail-title-size: 16px;
+  --nf-detail-meta-size: 12px;
+  --nf-detail-desc-size: 13px;
+}
+#ytd-nf.ytd-nf-compact .ytd-nf-hero { --nf-hero-inset: clamp(16px, 3vw, 32px); }
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-info { gap: 4px; }
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-title {
+  font-size: clamp(20px, 2.5vw, 30px);
+  -webkit-line-clamp: 2;
+}
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-chan { font-size: 13px; }
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-meta { font-size: 12px; }
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-desc {
+  font-size: 13px;
+  height: 2lh;
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+}
+#ytd-nf.ytd-nf-compact .ytd-nf-hero-play { margin-top: 4px; padding: 7px 16px; font-size: 14px; }
+#ytd-nf.ytd-nf-narrow .ytd-nf-hero-info {
+  width: calc(100% - 2 * var(--nf-hero-inset));
+  max-width: none;
+}
+#ytd-nf.ytd-nf-narrow .ytd-nf-hero-controls { top: var(--nf-hero-inset); bottom: auto; }
+#ytd-nf.ytd-nf-narrow .ytd-nf-dots { gap: 5px; }
+#ytd-nf.ytd-nf-narrow .ytd-nf-dot { width: 8px; height: 8px; }
+#ytd-nf.ytd-nf-short .ytd-nf-hero { --nf-hero-inset: 16px; }
+#ytd-nf.ytd-nf-short .ytd-nf-hero-title { font-size: 22px; }
+#ytd-nf.ytd-nf-short .ytd-nf-hero-desc { height: 1lh; -webkit-line-clamp: 1; }
+#ytd-nf .ytd-nf-hero-media img { object-position: center 42%; }
+html.ytd-nf-previewing.ytd-nf-preview-hero ytd-video-preview video { object-position: center 42% !important; }
+
 /* ---- Rows ---- */
-#ytd-nf .ytd-nf-row { margin: 0 0 8px; }
+#ytd-nf .ytd-nf-row { margin: 0 0 28px; scroll-margin-top: 76px; }
 #ytd-nf .ytd-nf-row-name {
   margin: 0 0 6px 4px;
   font-size: 20px;
@@ -414,46 +611,57 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   padding: 4px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
+  overflow-anchor: none;
   scrollbar-width: none;
 }
 #ytd-nf .ytd-nf-strip::-webkit-scrollbar { display: none; }
 
 #ytd-nf .ytd-nf-arrow {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 2;
-  width: 36px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 32px;
+  height: 44px;
   border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 34px;
+  border-radius: 8px;
+  background: #0009;
+  color: white;
+  font-size: 30px;
   cursor: pointer;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.2s;
 }
-#ytd-nf .ytd-nf-prev { left: -36px; }
-#ytd-nf .ytd-nf-next { right: -36px; }
-#ytd-nf .ytd-nf-wrap:hover .ytd-nf-arrow { opacity: 0.7; }
-#ytd-nf .ytd-nf-arrow:hover { opacity: 1 !important; }
+#ytd-nf .ytd-nf-prev { left: 4px; }
+#ytd-nf .ytd-nf-next { right: 4px; }
+#ytd-nf .ytd-nf-wrap:hover .ytd-nf-arrow,
+#ytd-nf .ytd-nf-arrow:focus-visible {
+  opacity: 0.8;
+  pointer-events: auto;
+}
+#ytd-nf .ytd-nf-arrow:hover { opacity: 1; }
+#ytd-nf .ytd-nf-arrow:disabled { display: none; }
 
-/* Wide tiles */
 #ytd-nf .ytd-nf-tile {
+  color: inherit;
+  text-decoration: none;
   position: relative;
-  flex: none;
-  width: var(--nf-w);
-  border-radius: 12px;
+  flex: 0 0 calc(var(--nf-card-h) * 16 / 9);
+  width: calc(var(--nf-card-h) * 16 / 9);
+  border-radius: 0;
   outline: none;
   cursor: pointer;
 }
 #ytd-nf .ytd-nf-thumb {
   position: relative;
+  width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
-  background: rgba(128, 128, 128, 0.2);
-  transition: box-shadow 0.2s;
+  background: #222;
 }
 #ytd-nf .ytd-nf-thumb img {
   display: block;
@@ -461,65 +669,147 @@ html[dark] #ytd-nf { color: #f1f1f1; }
   height: 100%;
   object-fit: cover;
 }
-/* The tile shown in the main video, and keyboard focus */
 #ytd-nf .ytd-nf-current .ytd-nf-thumb,
-#ytd-nf .ytd-nf-tile:focus-visible .ytd-nf-thumb { box-shadow: 0 0 0 3px #3ea6ff; }
-
-#ytd-nf .ytd-nf-len {
+#ytd-nf .ytd-nf-tile:focus-visible .ytd-nf-thumb { box-shadow: 0 0 0 2px white; }
+/* Discovery and topic are two adjacent segments, inside the card's safe area. */
+#ytd-nf .ytd-nf-badge-region {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.75);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
+  top: var(--nf-card-inset);
+  left: var(--nf-card-inset);
+  right: var(--nf-card-inset);
+  display: flex;
+  justify-content: center;
+  container: nf-badge / inline-size;
+  pointer-events: none;
+  z-index: 2;
 }
-#ytd-nf .ytd-nf-len:empty { display: none; }
-#ytd-nf .ytd-nf-hero .ytd-nf-len { right: 12px; bottom: 12px; font-size: 13px; }
-#ytd-nf .ytd-nf-hero.ytd-nf-playing .ytd-nf-len { display: none; } /* the preview shows its own time */
-
-#ytd-nf .ytd-nf-title {
-  margin: 8px 2px 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-#ytd-nf .ytd-nf-chan {
-  margin: 2px 2px 0;
-  font-size: 13px;
-  opacity: 0.7;
+#ytd-nf .ytd-nf-badge {
+  display: inline-flex;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 5px;
+  font-size: clamp(9px, 0.9vw, 11px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: uppercase;
   white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+#ytd-nf .ytd-nf-badge-primary,
+#ytd-nf .ytd-nf-badge-topic {
+  display: block;
+  min-width: 0;
+  padding: 5px 6px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#ytd-nf .ytd-nf-badge-primary {
+  background: #ff0033;
+  color: white;
+  flex-shrink: 0;
+}
+#ytd-nf .ytd-nf-badge-topic {
+  background: #fff;
+  color: #111;
+}
+#ytd-nf .ytd-nf-badge[hidden],
+#ytd-nf .ytd-nf-badge-topic[hidden] { display: none; }
+html.ytd-nf-preview-ready #ytd-nf .ytd-nf-current .ytd-nf-badge-region { z-index: 1001; }
+#ytd-nf .ytd-nf-badge-short { display: none; }
+@container nf-badge (max-width: 220px) {
+  #ytd-nf .ytd-nf-badge-topic .ytd-nf-badge-full { display: none; }
+  #ytd-nf .ytd-nf-badge-topic .ytd-nf-badge-short { display: inline; }
+  #ytd-nf .ytd-nf-badge-topic[data-no-compact="true"] { display: none; }
+}
+@container nf-badge (max-width: 240px) {
+  #ytd-nf .ytd-nf-badge[data-long-primary="true"] .ytd-nf-badge-topic .ytd-nf-badge-full { display: none; }
+  #ytd-nf .ytd-nf-badge[data-long-primary="true"] .ytd-nf-badge-topic .ytd-nf-badge-short { display: inline; }
+  #ytd-nf .ytd-nf-badge[data-long-primary="true"] .ytd-nf-badge-topic[data-no-compact="true"] { display: none; }
+}
+@container nf-badge (max-width: 180px) {
+  #ytd-nf .ytd-nf-badge[data-long-primary="true"] .ytd-nf-badge-topic { display: none; }
+}
+@container nf-badge (max-width: 142px) {
+  #ytd-nf .ytd-nf-badge-topic { display: none; }
+}
+@container nf-badge (max-width: 100px) {
+  #ytd-nf .ytd-nf-badge-primary .ytd-nf-badge-full { display: none; }
+  #ytd-nf .ytd-nf-badge-primary .ytd-nf-badge-short { display: inline; }
+}
 
-/* First row: tall portrait tiles, like posters. The picture is cropped to its
-   centre and the title sits on it, so the row fits under the main video. */
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-tile {
-  width: calc(var(--nf-tall-h) * 2 / 3);
+#ytd-nf .ytd-nf-title {
+  margin: 0;
+  font-size: clamp(11px, calc(var(--nf-card-h) * 0.06), 14px);
+  font-weight: 500;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-thumb {
-  aspect-ratio: auto;
-  height: var(--nf-tall-h);
-}
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-text {
+#ytd-nf .ytd-nf-text {
   position: absolute;
-  inset: auto 0 0 0;
-  padding: 40px 10px 10px;
-  border-radius: 0 0 12px 12px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
-  color: #fff;
+  inset: auto 0 0;
+  padding: min(40px, calc(var(--nf-card-h) * 0.24)) var(--nf-card-inset) var(--nf-card-inset);
+  border-radius: 0;
+  background: linear-gradient(to top, #000e, transparent);
+  color: white;
   pointer-events: none;
+  transition: opacity 200ms var(--nf-squircle-ease, ease-in-out);
 }
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-title { margin: 0; font-size: 13px; }
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-chan { font-size: 12px; }
-#ytd-nf section.ytd-nf-row:first-of-type .ytd-nf-len { top: 6px; bottom: auto; }
+#ytd-nf .ytd-nf-current .ytd-nf-text { opacity: 0; }
+#ytd-nf .ytd-nf-details {
+  display: grid;
+  gap: 5px;
+  grid-template-rows: var(--nf-detail-title-h) var(--nf-detail-meta-h) var(--nf-detail-desc-h);
+  height: var(--nf-details-height);
+  max-width: min(680px, 95%);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  margin: 0 4px;
+  transform: translateY(5px);
+  transition:
+    max-height 250ms var(--nf-squircle-ease, ease-in-out),
+    opacity 200ms var(--nf-squircle-ease, ease-in-out),
+    transform 200ms var(--nf-squircle-ease, ease-in-out),
+    margin 250ms var(--nf-squircle-ease, ease-in-out);
+}
+#ytd-nf .ytd-nf-row-active .ytd-nf-details { max-height: var(--nf-details-height); opacity: 1; transform: none; margin-top: 12px; }
+#ytd-nf .ytd-nf-detail-title {
+  font-size: var(--nf-detail-title-size);
+  line-height: 1.2;
+  font-weight: 650;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#ytd-nf .ytd-nf-detail-meta {
+  font-size: var(--nf-detail-meta-size);
+  line-height: 1.3;
+  font-weight: 500;
+  opacity: .8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ytd-nf .ytd-nf-detail-desc {
+  font-size: var(--nf-detail-desc-size);
+  line-height: 1.4;
+  /* Reserve three lines before the asynchronous description arrives. */
+  height: 3lh;
+  opacity: .8;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ytd-nf *, #ytd-nf *::after { transition: none !important; animation: none !important; }
+}
 
 #ytd-nf .ytd-nf-end {
   padding: 24px 4px;
@@ -528,7 +818,7 @@ html[dark] #ytd-nf { color: #f1f1f1; }
 }
 #ytd-nf .ytd-nf-end:empty { display: none; }
 
-/* YouTube's own preview, moved onto the main video's picture.
+/* YouTube's own preview, moved onto the expanded card.
    rows.js sets the four --nf-pv-* values from the picture's position.
    YouTube pins the preview to the hovered tile with CSS anchor positioning,
    and Chrome hides an anchored box whose anchor is hidden. YouTube's list is
@@ -544,9 +834,274 @@ html.ytd-nf-previewing ytd-video-preview {
   --ytd-video-preview-height: var(--nf-pv-h) !important;
   margin: 0 !important;
   transform: none !important;
-  visibility: visible !important;
+  visibility: hidden !important;
+  clip-path: var(--nf-pv-clip);
   z-index: 1000 !important; /* under the top bar */
   overflow: hidden;
-  border-radius: 0 16px 16px 0; /* matches the main video's right corners */
-  pointer-events: none !important; /* clicks still reach the main video */
+  border-radius: 0 !important;
+  pointer-events: none !important; /* clicks still reach the card */
+}
+
+html.ytd-nf-previewing.ytd-nf-preview-ready ytd-video-preview { visibility: visible !important; }
+html.ytd-nf-preview-hero ytd-video-preview { border-radius: 0 !important; }
+html.ytd-nf-previewing.ytd-nf-preview-hero.ytd-nf-preview-ready ytd-video-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #090909de, transparent 85%), linear-gradient(0deg, #090909aa, transparent 65%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Native previews size their inner player to 16:9 based on height. Expand the
+   player hierarchy to our viewport and crop the source picture to cover it. */
+html.ytd-nf-previewing ytd-video-preview :is(
+  .ytdVideoPreviewVideoPreviewContainer,
+  .ytdVideoPreviewMediaContainer,
+  .ytdVideoPreviewMediaContainerLink,
+  .ytdVideoPreviewPlayerContainerWrapper,
+  .ytdVideoPreviewPlayerContainer,
+  ytd-player,
+  ytd-player > #container,
+  #inline-preview-player,
+  .html5-video-container
+) {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  display: block !important;
+}
+html.ytd-nf-previewing ytd-video-preview video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+/* Hide native preview captions, caption controls and badges. The normal
+   watch player and its caption preferences are independent. */
+html.ytd-nf-previewing ytd-video-preview :is(
+  .ytp-caption-window-container,
+  .caption-window,
+  .ytp-subtitles-button,
+  .ytp-chrome-top,
+  .ytp-chrome-bottom,
+  .ytdVideoPreviewPlayerControls,
+  .ytdVideoPreviewMetadata,
+  button[aria-label*="caption" i],
+  button[aria-label*="subtitle" i]
+) {
+  display: none !important;
+}
+html.ytd-nf-previewing ytd-video-preview video::cue { opacity: 0; }
+
+/* Scale the watch player's caption text without affecting feed previews. */
+html.ytd-watch-small-captions ytd-watch-flexy #movie_player .ytp-caption-segment {
+  font-size: clamp(calc(12px * var(--ytd-caption-scale, 1)), calc(var(--ytd-caption-player-width, 1000px) * 0.015 * var(--ytd-caption-scale, 1)), calc(20px * var(--ytd-caption-scale, 1))) !important;
+}
+
+/* A non-default slider value also applies when the smaller preset is off. */
+html.ytd-caption-resized:not(.ytd-watch-small-captions) ytd-watch-flexy #movie_player .ytp-caption-segment {
+  font-size: clamp(calc(15px * var(--ytd-caption-scale, 1)), calc(var(--ytd-caption-player-width, 1000px) * 0.01875 * var(--ytd-caption-scale, 1)), calc(25px * var(--ytd-caption-scale, 1))) !important;
+}
+
+/* Center watch-page subtitles over the picture with a legible outline. */
+html.ytd-watch-caption-style ytd-watch-flexy #movie_player .caption-window {
+  left: 5% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: var(--ytd-caption-bottom, 5%) !important;
+  width: 90% !important;
+  margin: 0 !important;
+  transform: none !important;
+  text-align: center !important;
+  background: transparent !important;
+}
+html.ytd-watch-caption-style ytd-watch-flexy #movie_player .ytp-caption-segment {
+  color: #ffdf55 !important;
+  background: transparent !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: 600 !important;
+  text-shadow: -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000 !important;
+}
+html.ytd-watch-caption-style ytd-watch-flexy #movie_player .caption-window .captions-text {
+  text-align: center !important;
+}
+
+/* Position applies to native captions even when outline styling is disabled. */
+html ytd-watch-flexy #movie_player .caption-window {
+  top: auto !important;
+  bottom: var(--ytd-caption-bottom, 5%) !important;
+}
+
+/* Only hide native captions when a complete-line overlay is ready. */
+html.ytd-whole-captions-active ytd-watch-flexy #movie_player .ytp-caption-window-container {
+  visibility: hidden !important;
+}
+#ytd-whole-captions {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  bottom: var(--ytd-caption-bottom, 5%);
+  width: fit-content;
+  max-width: 90%;
+  margin: 0 auto;
+  pointer-events: none;
+  text-align: center;
+  white-space: pre-wrap;
+  color: #ffdf55;
+  background: rgba(0, 0, 0, .75);
+  font: 400 clamp(calc(15px * var(--ytd-caption-scale, 1)), calc(var(--ytd-caption-player-width, 1000px) * 0.01875 * var(--ytd-caption-scale, 1)), calc(25px * var(--ytd-caption-scale, 1)))/1.25 Arial, sans-serif;
+}
+html.ytd-watch-caption-style #ytd-whole-captions {
+  width: 90%;
+  background: transparent;
+  font-weight: 600;
+  text-shadow: -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000;
+}
+html.ytd-watch-small-captions #ytd-whole-captions { font-size: clamp(calc(12px * var(--ytd-caption-scale, 1)), calc(var(--ytd-caption-player-width, 1000px) * 0.015 * var(--ytd-caption-scale, 1)), calc(20px * var(--ytd-caption-scale, 1))); }
+
+/* Simplify individual comments without hiding the composer or actions. */
+html.ytd-clean-comments ytd-watch-flexy ytd-comments :is(
+  ytd-comment-thread-renderer, ytd-comment-view-model
+) :is(#author-thumbnail, #author-avatar, yt-avatar-shape, ytd-author-comment-badge-renderer) {
+  display: none !important;
+}
+html.ytd-clean-comments ytd-watch-flexy ytd-comments ytd-comment-thread-renderer {
+  margin-bottom: 12px;
+}
+
+/* Reading-focused comments: keep counts and the existing replies expander. */
+html.ytd-clean-comments ytd-watch-flexy ytd-comments :is(ytd-comment-thread-renderer, ytd-comment-view-model) :is(
+  #action-menu, ytd-menu-renderer, #reply-button, .ytCommentViewModelReplyButton,
+  #like-button, #dislike-button, dislike-button-view-model,
+  like-button-view-model .yt-spec-button-shape-next__icon
+) {
+  display: none !important;
+}
+html.ytd-clean-comments ytd-watch-flexy ytd-comments ytd-comment-thread-renderer {
+  margin-bottom: 8px !important;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--yt-spec-10-percent-layer, rgba(128, 128, 128, 0.18));
+}
+html.ytd-clean-comments ytd-watch-flexy ytd-comments ytd-comment-thread-renderer #replies {
+  margin-top: 0 !important;
+}
+
+/* Keep the discussion readable on wide screens, aligned to the video column. */
+ytd-watch-flexy ytd-comments#comments {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin-right: auto;
+}
+
+/* Watched progress supplied by YouTube, over the thumbnail or preview. */
+#ytd-nf .ytd-nf-progress {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: rgba(255, 255, 255, .3); pointer-events: none; z-index: 1001;
+}
+#ytd-nf .ytd-nf-progress[hidden] { display: none; }
+#ytd-nf .ytd-nf-progress-fill { height: 100%; background: #ff0033; }
+
+/* One non-interactive embedded fallback, aligned with the selected image. */
+.ytd-nf-embed-preview {
+  position: fixed;
+  left: var(--nf-pv-x);
+  top: var(--nf-pv-y);
+  width: var(--nf-pv-w);
+  height: var(--nf-pv-h);
+  clip-path: var(--nf-pv-clip);
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1000;
+}
+.ytd-nf-embed-preview.ytd-nf-embed-ready { visibility: visible; }
+.ytd-nf-embed-preview iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 0;
+  pointer-events: none;
+}
+html.ytd-nf-preview-hero .ytd-nf-embed-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #090909de, transparent 85%), linear-gradient(0deg, #090909aa, transparent 65%);
+  pointer-events: none;
+}
+
+/* Focused Shorts: keep the video, essential actions and a quiet title. */
+html.ytd-focus-shorts ytd-shorts :is(#shorts-player, #player-container, #player, .html5-video-player, .html5-video-container, video) {
+  border-radius: 0 !important;
+}
+html.ytd-focus-shorts ytd-shorts :is(#navigation-button-up, #navigation-button-down, #up-button, #down-button) {
+  visibility: hidden !important; /* keyboard still activates the native buttons */
+  pointer-events: none !important;
+}
+html.ytd-focus-shorts ytd-shorts :is(#shorts-container, #shorts-inner-container) {
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+/* Creator avatars, subscription prompts, suggested searches and secondary actions. */
+html.ytd-focus-shorts ytd-reel-video-renderer :is(
+  #subscribe-button, #subscribe-button-shape, ytd-subscribe-button-renderer,
+  yt-subscribe-button-view-model, #channel-thumbnail, #channel-avatar, #avatar,
+  #audio-pivot, #pivot-button, #suggested-action, #shorts-suggested-action,
+  #search-suggestion, #search-suggested-action, ytd-reel-suggested-action-renderer,
+  #related-video, #related-video-button, yt-reel-linked-video-view-model, yt-reel-related-video-view-model,
+  yt-reel-suggested-action-view-model, yt-reel-search-suggestion-view-model,
+  #share-button, #remix-button,
+  #more-button, #more-actions, #ai-button, #ask-button,
+  #dislike-button
+) { display: none !important; }
+html.ytd-focus-shorts ytd-reel-video-renderer :is(ytd-reel-player-overlay-renderer, yt-reel-player-overlay-view-model, yt-reel-metapanel-view-model, #channel-info, #actions) :is(yt-avatar-shape, yt-avatar-stack-view-model, ytd-channel-thumbnail-renderer) {
+  display: none !important;
+}
+html.ytd-focus-shorts ytd-reel-video-renderer :is(#actions, #reel-player-header, #player-controls, #reel-player-overlay) :is(
+  button[aria-label^="Share" i], button[aria-label^="Remix" i],
+  button[aria-label^="Dislike" i], button[aria-label^="Subscribe" i],
+  button[aria-label="More actions" i], button[aria-label="More options" i],
+  button[aria-label="More" i], button[aria-label^="Ask" i]
+) { display: none !important; }
+/* Only compact action icons remain; suppress the labels and social counts. */
+html.ytd-focus-shorts ytd-reel-video-renderer :is(#actions, yt-reel-action-buttons-view-model, ytd-reel-action-buttons-renderer) :is(
+  #text, .yt-spec-button-shape-next__button-text-content, .yt-spec-button-shape-next__button-text-content-container,
+  yt-button-shape > yt-formatted-string, #like-count, #comment-count,
+  .ytd-reel-player-overlay-renderer[aria-hidden="true"]
+) { display: none !important; }
+html.ytd-focus-shorts ytd-reel-video-renderer :is(#actions, yt-reel-action-buttons-view-model, ytd-reel-action-buttons-renderer) :is(yt-button-shape button, button.yt-spec-button-shape-next) {
+  min-width: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+}
+html.ytd-focus-shorts ytd-reel-video-renderer :is(#actions, yt-reel-action-buttons-view-model, ytd-reel-action-buttons-renderer) { gap: 8px !important; }
+/* Playback and volume controls reappear over a hovered or paused reel. */
+html.ytd-focus-shorts ytd-reel-video-renderer:not(:hover):not(:focus-within):not([data-ytd-short-paused]) :is(
+  #play-pause-button, #play-button, #mute-button, #volume-button,
+  #player-controls button[aria-label^="Pause" i], #player-controls button[aria-label^="Play" i],
+  #player-controls button[aria-label^="Mute" i], #player-controls button[aria-label^="Unmute" i]
+) { opacity: 0 !important; pointer-events: none !important; }
+html.ytd-focus-shorts.ytd-ambient-ready ytd-reel-video-renderer :is(#cinematics, #cinematics-container, #cinematics-full-bleed-container) { display: none !important; }
+
+/* Fallback for the newer Shorts overlay variants. These marks are confined to the reel. */
+html.ytd-focus-shorts ytd-reel-video-renderer [data-ytd-short-hide] { display: none !important; }
+html.ytd-focus-shorts ytd-reel-video-renderer [data-ytd-short-action-button] {
+  width: 40px !important; height: 40px !important; min-width: 40px !important; padding: 0 !important;
+}
+html.ytd-focus-shorts ytd-reel-video-renderer [data-ytd-short-action] :is(.yt-spec-button-shape-next__button-text-content, .yt-spec-button-shape-next__button-text-content-container, #text) { display: none !important; }
+html.ytd-focus-shorts ytd-reel-video-renderer:not(:hover):not(:focus-within):not([data-ytd-short-paused]) [data-ytd-short-play-control] { opacity: 0 !important; pointer-events: none !important; }
+/* Hide only YouTube-rendered caption overlays; text encoded in the picture is untouched. */
+html.ytd-focus-shorts :is(ytd-shorts, ytd-reel-video-renderer, #shorts-player) :is(.ytp-caption-window-container, .caption-window, .ytp-caption-segment) {
+  visibility: hidden !important;
+  opacity: 0 !important;
 }

@@ -89,7 +89,12 @@ function wpTick() {
     wp.tries++;
     wpBuild(wpRead(wp.vid));
   }
-  wpMark();
+  const video = document.querySelector("ytd-watch-flexy #movie_player video");
+  if (!document.hidden && (!video || !video.paused)) wpMark();
+  if (!wp.box && wp.tries >= WP_TRIES) {
+    clearInterval(wp.timer);
+    wp.timer = 0;
+  }
 }
 
 // Called by content.js on load, on page change, and when a switch changes.
@@ -111,4 +116,13 @@ function syncWatchPage() {
   }
   if (!wp.timer) wp.timer = setInterval(wpTick, 1000);
   wpTick();
+}
+
+
+// A paused seek or a return to the tab can change the current chapter.
+for (const type of ["seeked", "pause", "visibilitychange"]) {
+  document.addEventListener(type, event => {
+    if (wp.box && !document.hidden &&
+        (type === "visibilitychange" || event.target?.matches?.("#movie_player video"))) wpMark();
+  }, true);
 }
