@@ -2,12 +2,41 @@
 
 Chrome extension (Manifest V3). Hides YouTube noise. Asks nothing.
 
-## Load it
+Try it first on a pretend video page: https://tyler-jiam.pages.dev/yt-declutter/
+
+## Install it
+
+You need Google Chrome on a computer. It takes about 2 minutes.
+
+1. On this GitHub page, click the green **Code** button.
+2. Click **Download ZIP**.
+3. Unzip the file. Keep the folder somewhere permanent, because Chrome runs the extension from it.
+4. In Chrome, type `chrome://extensions` in the address bar and press Enter.
+5. Turn on **Developer mode** (top right).
+6. Click **Load unpacked**.
+7. Select the unzipped folder, the one that contains `manifest.json`.
+8. Refresh any open YouTube tab.
+
+## Use it
+
+1. Click the puzzle icon in Chrome's toolbar.
+2. Click **YT Declutter**.
+3. Flip the switches.
+
+## Update it
+
+1. Download the ZIP again.
+2. Replace the files in your folder.
+3. Open `chrome://extensions` and click the reload arrow on **YT Declutter**.
+
+## Remove it
 
 1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick this folder.
-4. Open youtube.com. Click the extension icon to flip switches.
+2. Click **Remove** on **YT Declutter**.
+
+## If a switch stops working
+
+YouTube changes its page often, so a switch can stop hiding its item.
 
 ## Files
 
@@ -26,8 +55,3 @@ Chrome extension (Manifest V3). Hides YouTube noise. Asks nothing.
 
 1. Add a row to `options.js` with a new `cls`.
 2. Add a CSS block in `declutter.css` behind `html.<cls>`.
-
-## Known gaps
-
-- Selectors are unverified against the live site. Check each in DevTools.
-- No icons yet.
